@@ -18,35 +18,41 @@ const DEFAULT_CONFIG: AdaptiveConfig = {
   minDifficulty: 1,
 };
 
+/**
+ * Does this round say something about the current level?
+ * Doing well on a harder level or badly on an easier one counts,
+ * doing badly on a harder level or well on an easier one does not.
+ */
+function isRelevant(record: DifficultyRecord, level: number, config: AdaptiveConfig): boolean {
+  if (record.difficulty > level) return record.score >= config.upThreshold;
+  if (record.difficulty < level) return record.score < config.downThreshold;
+  return true;
+}
+
+/** `roundsSinceLevelChange` is ordered newest first */
 export function calculateNewDifficulty(
   currentDifficulty: number,
-  recentScores: DifficultyRecord[],
+  roundsSinceLevelChange: DifficultyRecord[],
   config: AdaptiveConfig = DEFAULT_CONFIG
 ): { newDifficulty: number; reason: 'up' | 'down' | 'stable' } {
-  const atCurrentLevel = recentScores.filter(r => r.difficulty === currentDifficulty);
+  const relevant = roundsSinceLevelChange.filter(r => isRelevant(r, currentDifficulty, config));
 
-  if (atCurrentLevel.length < config.consecutiveDownNeeded) {
-    return { newDifficulty: currentDifficulty, reason: 'stable' };
-  }
-
-  // Check for level up
-  const lastUp = atCurrentLevel.slice(0, config.consecutiveUpNeeded);
+  const lastUp = relevant.slice(0, config.consecutiveUpNeeded);
   if (
+    currentDifficulty < config.maxDifficulty &&
     lastUp.length >= config.consecutiveUpNeeded &&
     lastUp.every(r => r.score >= config.upThreshold)
   ) {
-    const next = Math.min(currentDifficulty + 1, config.maxDifficulty);
-    return { newDifficulty: next, reason: next > currentDifficulty ? 'up' : 'stable' };
+    return { newDifficulty: currentDifficulty + 1, reason: 'up' };
   }
 
-  // Check for level down
-  const lastDown = atCurrentLevel.slice(0, config.consecutiveDownNeeded);
+  const lastDown = relevant.slice(0, config.consecutiveDownNeeded);
   if (
+    currentDifficulty > config.minDifficulty &&
     lastDown.length >= config.consecutiveDownNeeded &&
     lastDown.every(r => r.score < config.downThreshold)
   ) {
-    const prev = Math.max(currentDifficulty - 1, config.minDifficulty);
-    return { newDifficulty: prev, reason: prev < currentDifficulty ? 'down' : 'stable' };
+    return { newDifficulty: currentDifficulty - 1, reason: 'down' };
   }
 
   return { newDifficulty: currentDifficulty, reason: 'stable' };

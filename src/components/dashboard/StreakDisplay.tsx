@@ -1,7 +1,8 @@
 import { useGameStore } from '../../state/game-store';
+import { selectCurrentStreak } from '../../state/selectors';
 
 export function StreakDisplay() {
-  const streak = useGameStore(s => s.profile.currentStreak);
+  const streak = useGameStore(selectCurrentStreak);
   const longest = useGameStore(s => s.profile.longestStreak);
   const total = useGameStore(s => s.profile.totalSessions);
 

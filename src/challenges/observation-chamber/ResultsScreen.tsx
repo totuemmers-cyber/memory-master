@@ -1,4 +1,6 @@
+import type { LevelUpdate } from '../../types';
 import type { AnsweredQuestion } from './types';
+import { LevelChangeBanner } from '../../components/challenge/LevelChangeBanner';
 import { PixelButton } from '../../components/ui/PixelButton';
 import { PixelProgress } from '../../components/ui/PixelProgress';
 import { getScoreLabel } from '../../engine/scoring';
@@ -8,12 +10,12 @@ interface ResultsScreenProps {
   score: number;
   answeredQuestions: AnsweredQuestion[];
   difficulty: number;
-  difficultyChange: 'up' | 'down' | 'stable';
+  levelUpdate: LevelUpdate | null;
   onPlayAgain: () => void;
   onBack: () => void;
 }
 
-export function ResultsScreen({ score, answeredQuestions, difficulty, difficultyChange, onPlayAgain, onBack }: ResultsScreenProps) {
+export function ResultsScreen({ score, answeredQuestions, difficulty, levelUpdate, onPlayAgain, onBack }: ResultsScreenProps) {
   const correct = answeredQuestions.filter(a => a.isCorrect).length;
   const total = answeredQuestions.length;
 
@@ -37,14 +39,7 @@ export function ResultsScreen({ score, answeredQuestions, difficulty, difficulty
       </div>
 
       {/* Difficulty change */}
-      {difficultyChange !== 'stable' && (
-        <div className={cn(
-          'text-center font-pixel text-pixel-sm mb-6 py-2 px-4 rounded-lg',
-          difficultyChange === 'up' ? 'bg-pixel-emerald/20 text-pixel-emerald' : 'bg-pixel-red/20 text-pixel-red'
-        )}>
-          {difficultyChange === 'up' ? '⬆ Level Up!' : '⬇ Level adjusted'}
-        </div>
-      )}
+      <LevelChangeBanner update={levelUpdate} />
 
       {/* Question breakdown */}
       <div className="space-y-3 mb-8">

@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
-import type { ChallengeProps } from '../../types';
+import type { ChallengeProps, LevelUpdate } from '../../types';
 import { getDifficultyConfig } from './difficulty-config';
 import { getRandomEvents, formatEventDate, generateDistractorDates } from './event-generator';
 import type { HistoricalEvent } from './event-generator';
@@ -7,13 +7,12 @@ import { TimelineDisplay } from './TimelineDisplay';
 import { DateRecallInput } from './DateRecallInput';
 import { CountdownOverlay } from '../../challenges/observation-chamber/CountdownOverlay';
 import { TimerBar } from '../../challenges/observation-chamber/TimerBar';
+import { LevelChangeBanner } from '../../components/challenge/LevelChangeBanner';
 import { PixelButton } from '../../components/ui/PixelButton';
 import { PixelProgress } from '../../components/ui/PixelProgress';
 import { useTimer } from '../../hooks/useTimer';
 import { useSound } from '../../hooks/useSound';
 import { calculateScore, getScoreLabel } from '../../engine/scoring';
-import { calculateNewDifficulty } from '../../engine/adaptive-difficulty';
-import { useGameStore } from '../../state/game-store';
 import { cn } from '../../utils/cn';
 
 type Phase = 'idle' | 'countdown' | 'memorize' | 'recall' | 'results';
@@ -34,14 +33,14 @@ function shuffleArray<T>(arr: T[]): T[] {
   return copy;
 }
 
-export function DateKeeper({ difficulty, onComplete, onQuit }: ChallengeProps) {
+export function DateKeeper({ difficulty, onComplete, onPlayAgain, onQuit }: ChallengeProps) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [events, setEvents] = useState<HistoricalEvent[]>([]);
   const [currentEventIndex, setCurrentEventIndex] = useState(0);
   const [results, setResults] = useState<RecallResult[]>([]);
   const [countdownValue, setCountdownValue] = useState(3);
   const [score, setScore] = useState(0);
-  const [difficultyChange, setDifficultyChange] = useState<'up' | 'down' | 'stable'>('stable');
+  const [levelUpdate, setLevelUpdate] = useState<LevelUpdate | null>(null);
   const [feedback, setFeedback] = useState<{ isCorrect: boolean; correctAnswer: string } | null>(null);
   const startTimeRef = useRef(0);
   const sound = useSound();
@@ -66,7 +65,7 @@ export function DateKeeper({ difficulty, onComplete, onQuit }: ChallengeProps) {
     setCurrentEventIndex(0);
     setResults([]);
     setScore(0);
-    setDifficultyChange('stable');
+    setLevelUpdate(null);
     setFeedback(null);
 
     // Precompute MC options for all events
@@ -112,14 +111,9 @@ export function DateKeeper({ difficulty, onComplete, onQuit }: ChallengeProps) {
       correct === total ? sound.playAchievement() : sound.playWrong();
 
       const timeUsed = performance.now() - startTimeRef.current;
-      const categoryHistory = useGameStore.getState().profile.categoryHistory['numerical'] || [];
-      const withNew = [{ score: finalScore, difficulty, timestamp: Date.now() }, ...categoryHistory];
-      const { reason } = calculateNewDifficulty(difficulty, withNew);
-      setDifficultyChange(reason);
-
       setPhase('results');
 
-      onComplete({
+      setLevelUpdate(onComplete({
         challengeId: 'date-keeper',
         difficulty,
         score: finalScore,
@@ -129,7 +123,7 @@ export function DateKeeper({ difficulty, onComplete, onQuit }: ChallengeProps) {
         timeUsed,
         timeAllowed: viewDurationMs,
         timestamp: Date.now(),
-      });
+      }));
     } else {
       setCurrentEventIndex(nextIndex);
       setFeedback(null);
@@ -231,14 +225,7 @@ export function DateKeeper({ difficulty, onComplete, onQuit }: ChallengeProps) {
           <PixelProgress value={score} className="mt-4" color={score >= 85 ? 'emerald' : score >= 50 ? 'gold' : 'red'} />
         </div>
 
-        {difficultyChange !== 'stable' && (
-          <div className={cn(
-            'text-center font-pixel text-pixel-sm mb-6 py-2 px-4 rounded-lg',
-            difficultyChange === 'up' ? 'bg-pixel-emerald/20 text-pixel-emerald' : 'bg-pixel-red/20 text-pixel-red'
-          )}>
-            {difficultyChange === 'up' ? '⬆ Level Up!' : '⬇ Level adjusted'}
-          </div>
-        )}
+        <LevelChangeBanner update={levelUpdate} />
 
         {/* Breakdown */}
         <div className="mb-8">
@@ -276,7 +263,7 @@ export function DateKeeper({ difficulty, onComplete, onQuit }: ChallengeProps) {
 
         <div className="flex gap-3 justify-center">
           <PixelButton variant="secondary" onClick={onQuit}>Back</PixelButton>
-          <PixelButton variant="primary" onClick={startRound}>Play Again</PixelButton>
+          <PixelButton variant="primary" onClick={() => onPlayAgain(startRound)}>Play Again</PixelButton>
         </div>
       </div>
     );

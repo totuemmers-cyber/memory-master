@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import type { ChallengeProps } from '../../types';
+import type { ChallengeProps, LevelUpdate } from '../../types';
 import type { StoryQuestion } from './story-templates';
 import { getDifficultyConfig } from './difficulty-config';
 import { generateStory } from './story-generator';
@@ -7,13 +7,12 @@ import type { GeneratedStory } from './story-generator';
 import { CountdownOverlay } from '../../challenges/observation-chamber/CountdownOverlay';
 import { TimerBar } from '../../challenges/observation-chamber/TimerBar';
 import { StoryDisplay } from './StoryDisplay';
+import { LevelChangeBanner } from '../../components/challenge/LevelChangeBanner';
 import { PixelButton } from '../../components/ui/PixelButton';
 import { PixelProgress } from '../../components/ui/PixelProgress';
 import { useTimer } from '../../hooks/useTimer';
 import { useSound } from '../../hooks/useSound';
 import { calculateScore, getScoreLabel } from '../../engine/scoring';
-import { calculateNewDifficulty } from '../../engine/adaptive-difficulty';
-import { useGameStore } from '../../state/game-store';
 import { cn } from '../../utils/cn';
 
 type Phase = 'idle' | 'countdown' | 'memorize' | 'recall' | 'results';
@@ -25,7 +24,7 @@ interface AnsweredQ {
   timeTakenMs: number;
 }
 
-export function StoryRecall({ difficulty, onComplete, onQuit }: ChallengeProps) {
+export function StoryRecall({ difficulty, onComplete, onPlayAgain, onQuit }: ChallengeProps) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [story, setStory] = useState<GeneratedStory | null>(null);
   const [currentQIndex, setCurrentQIndex] = useState(0);
@@ -34,7 +33,7 @@ export function StoryRecall({ difficulty, onComplete, onQuit }: ChallengeProps) 
   const [numberValue, setNumberValue] = useState('');
   const [countdownValue, setCountdownValue] = useState(3);
   const [score, setScore] = useState(0);
-  const [difficultyChange, setDifficultyChange] = useState<'up' | 'down' | 'stable'>('stable');
+  const [levelUpdate, setLevelUpdate] = useState<LevelUpdate | null>(null);
   const questionStartRef = useRef(0);
   const sound = useSound();
 
@@ -69,7 +68,7 @@ export function StoryRecall({ difficulty, onComplete, onQuit }: ChallengeProps) 
     setFeedback(null);
     setNumberValue('');
     setScore(0);
-    setDifficultyChange('stable');
+    setLevelUpdate(null);
 
     setPhase('countdown');
     setCountdownValue(3);
@@ -113,14 +112,9 @@ export function StoryRecall({ difficulty, onComplete, onQuit }: ChallengeProps) 
         const finalScore = calculateScore(correct, allAnswered.length);
         setScore(finalScore);
 
-        const categoryHistory = useGameStore.getState().profile.categoryHistory['narrative'] || [];
-        const withNew = [{ score: finalScore, difficulty, timestamp: Date.now() }, ...categoryHistory];
-        const { reason } = calculateNewDifficulty(difficulty, withNew);
-        setDifficultyChange(reason);
-
         setPhase('results');
 
-        onComplete({
+        setLevelUpdate(onComplete({
           challengeId: 'story-recall',
           difficulty,
           score: finalScore,
@@ -130,7 +124,7 @@ export function StoryRecall({ difficulty, onComplete, onQuit }: ChallengeProps) 
           timeUsed: allAnswered.reduce((sum, a) => sum + a.timeTakenMs, 0),
           timeAllowed: viewDurationMs,
           timestamp: Date.now(),
-        });
+        }));
       } else {
         setCurrentQIndex(nextIndex);
         questionStartRef.current = performance.now();
@@ -320,14 +314,7 @@ export function StoryRecall({ difficulty, onComplete, onQuit }: ChallengeProps) 
         </div>
 
         {/* Difficulty change */}
-        {difficultyChange !== 'stable' && (
-          <div className={cn(
-            'text-center font-pixel text-pixel-sm mb-6 py-2 px-4 rounded-lg',
-            difficultyChange === 'up' ? 'bg-pixel-emerald/20 text-pixel-emerald' : 'bg-pixel-red/20 text-pixel-red'
-          )}>
-            {difficultyChange === 'up' ? '⬆ Level Up!' : '⬇ Level adjusted'}
-          </div>
-        )}
+        <LevelChangeBanner update={levelUpdate} />
 
         {/* Question breakdown */}
         <div className="space-y-3 mb-8">
@@ -355,7 +342,7 @@ export function StoryRecall({ difficulty, onComplete, onQuit }: ChallengeProps) 
         {/* Actions */}
         <div className="flex gap-3 justify-center">
           <PixelButton variant="secondary" onClick={onQuit}>Back</PixelButton>
-          <PixelButton variant="primary" onClick={startRound}>Play Again</PixelButton>
+          <PixelButton variant="primary" onClick={() => onPlayAgain(startRound)}>Play Again</PixelButton>
         </div>
       </div>
     );

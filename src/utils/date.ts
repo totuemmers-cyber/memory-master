@@ -1,9 +1,13 @@
-export function getTodayString(): string {
-  const d = new Date();
+/** YYYY-MM-DD in the player's own time zone */
+function toDateString(d: Date): string {
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+export function getTodayString(): string {
+  return toDateString(new Date());
 }
 
 export function formatDate(dateStr: string): string {
@@ -14,10 +18,7 @@ export function formatDate(dateStr: string): string {
 export function isYesterday(dateStr: string): boolean {
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
-  const year = yesterday.getFullYear();
-  const month = String(yesterday.getMonth() + 1).padStart(2, '0');
-  const day = String(yesterday.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}` === dateStr;
+  return toDateString(yesterday) === dateStr;
 }
 
 export function isToday(dateStr: string): boolean {
@@ -35,7 +36,7 @@ export function getLastNDays(n: number): string[] {
   for (let i = n - 1; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
-    days.push(d.toISOString().slice(0, 10));
+    days.push(toDateString(d));
   }
   return days;
 }

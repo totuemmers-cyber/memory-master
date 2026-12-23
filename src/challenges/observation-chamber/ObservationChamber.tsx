@@ -1,12 +1,10 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import type { ChallengeProps } from '../../types';
+import type { ChallengeProps, LevelUpdate } from '../../types';
 import type { Scene, Question, AnsweredQuestion, GamePhase } from './types';
 import { getDifficultyConfig } from './difficulty-config';
 import { generateScene } from './scene-generator';
 import { generateQuestions } from './question-generator';
 import { calculateScore } from '../../engine/scoring';
-import { calculateNewDifficulty } from '../../engine/adaptive-difficulty';
-import { useGameStore } from '../../state/game-store';
 import { useTimer } from '../../hooks/useTimer';
 import { useSound } from '../../hooks/useSound';
 import { SceneCanvas } from './SceneCanvas';
@@ -16,7 +14,7 @@ import { QuestionPanel } from './QuestionPanel';
 import { ResultsScreen } from './ResultsScreen';
 import { PixelButton } from '../../components/ui/PixelButton';
 
-export function ObservationChamber({ difficulty, onComplete, onQuit }: ChallengeProps) {
+export function ObservationChamber({ difficulty, onComplete, onPlayAgain, onQuit }: ChallengeProps) {
   const [phase, setPhase] = useState<GamePhase>('idle');
   const [scene, setScene] = useState<Scene | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -25,7 +23,7 @@ export function ObservationChamber({ difficulty, onComplete, onQuit }: Challenge
   const [feedback, setFeedback] = useState<{ isCorrect: boolean; correctAnswer: string } | null>(null);
   const [countdownValue, setCountdownValue] = useState(3);
   const [score, setScore] = useState(0);
-  const [difficultyChange, setDifficultyChange] = useState<'up' | 'down' | 'stable'>('stable');
+  const [levelUpdate, setLevelUpdate] = useState<LevelUpdate | null>(null);
   const questionStartRef = useRef(performance.now());
   const sound = useSound();
 
@@ -62,7 +60,7 @@ export function ObservationChamber({ difficulty, onComplete, onQuit }: Challenge
     setFeedback(null);
     setCurrentQIndex(0);
     setScore(0);
-    setDifficultyChange('stable');
+    setLevelUpdate(null);
 
     // Start countdown
     setPhase('countdown');
@@ -115,16 +113,10 @@ export function ObservationChamber({ difficulty, onComplete, onQuit }: Challenge
         );
         setScore(finalScore);
 
-        // Calculate difficulty change
-        const categoryHistory = useGameStore.getState().profile.categoryHistory['observation'] || [];
-        const withNew = [{ score: finalScore, difficulty, timestamp: Date.now() }, ...categoryHistory];
-        const { reason } = calculateNewDifficulty(difficulty, withNew);
-        setDifficultyChange(reason);
-
         setPhase('results');
 
         // Report to parent
-        onComplete({
+        setLevelUpdate(onComplete({
           challengeId: 'observation-chamber',
           difficulty,
           score: finalScore,
@@ -134,7 +126,7 @@ export function ObservationChamber({ difficulty, onComplete, onQuit }: Challenge
           timeUsed: allAnswered.reduce((sum, a) => sum + a.timeTakenMs, 0),
           timeAllowed: viewDurationMs,
           timestamp: Date.now(),
-        });
+        }));
       } else {
         setCurrentQIndex(nextIndex);
         questionStartRef.current = performance.now();
@@ -203,8 +195,8 @@ export function ObservationChamber({ difficulty, onComplete, onQuit }: Challenge
         score={score}
         answeredQuestions={answered}
         difficulty={difficulty}
-        difficultyChange={difficultyChange}
-        onPlayAgain={startRound}
+        levelUpdate={levelUpdate}
+        onPlayAgain={() => onPlayAgain(startRound)}
         onBack={onQuit}
       />
     );

@@ -1,22 +1,21 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import type { ChallengeProps } from '../../types';
+import type { ChallengeProps, LevelUpdate } from '../../types';
 import type { FaceData, FaceQuestion, AnsweredFaceQuestion, FaceVaultPhase } from './types';
 import { getDifficultyConfig } from './difficulty-config';
 import { generateRound } from './question-generator';
 import { calculateScore } from '../../engine/scoring';
 import { getScoreLabel } from '../../engine/scoring';
-import { calculateNewDifficulty } from '../../engine/adaptive-difficulty';
-import { useGameStore } from '../../state/game-store';
 import { useTimer } from '../../hooks/useTimer';
 import { useSound } from '../../hooks/useSound';
 import { CountdownOverlay } from '../observation-chamber/CountdownOverlay';
 import { TimerBar } from '../observation-chamber/TimerBar';
 import { PixelFace } from './PixelFace';
+import { LevelChangeBanner } from '../../components/challenge/LevelChangeBanner';
 import { PixelButton } from '../../components/ui/PixelButton';
 import { PixelProgress } from '../../components/ui/PixelProgress';
 import { cn } from '../../utils/cn';
 
-export function FaceVault({ difficulty, onComplete, onQuit }: ChallengeProps) {
+export function FaceVault({ difficulty, onComplete, onPlayAgain, onQuit }: ChallengeProps) {
   const [phase, setPhase] = useState<FaceVaultPhase>('idle');
   const [faces, setFaces] = useState<FaceData[]>([]);
   const [questions, setQuestions] = useState<FaceQuestion[]>([]);
@@ -25,7 +24,7 @@ export function FaceVault({ difficulty, onComplete, onQuit }: ChallengeProps) {
   const [feedback, setFeedback] = useState<{ isCorrect: boolean; correctAnswer: string } | null>(null);
   const [countdownValue, setCountdownValue] = useState(3);
   const [score, setScore] = useState(0);
-  const [difficultyChange, setDifficultyChange] = useState<'up' | 'down' | 'stable'>('stable');
+  const [levelUpdate, setLevelUpdate] = useState<LevelUpdate | null>(null);
   const questionStartRef = useRef(performance.now());
   const sound = useSound();
 
@@ -62,7 +61,7 @@ export function FaceVault({ difficulty, onComplete, onQuit }: ChallengeProps) {
     setFeedback(null);
     setCurrentQIndex(0);
     setScore(0);
-    setDifficultyChange('stable');
+    setLevelUpdate(null);
 
     // Start countdown
     setPhase('countdown');
@@ -115,16 +114,10 @@ export function FaceVault({ difficulty, onComplete, onQuit }: ChallengeProps) {
         );
         setScore(finalScore);
 
-        // Calculate difficulty change
-        const categoryHistory = useGameStore.getState().profile.categoryHistory['social'] || [];
-        const withNew = [{ score: finalScore, difficulty, timestamp: Date.now() }, ...categoryHistory];
-        const { reason } = calculateNewDifficulty(difficulty, withNew);
-        setDifficultyChange(reason);
-
         setPhase('results');
 
         // Report to parent
-        onComplete({
+        setLevelUpdate(onComplete({
           challengeId: 'face-vault',
           difficulty,
           score: finalScore,
@@ -134,7 +127,7 @@ export function FaceVault({ difficulty, onComplete, onQuit }: ChallengeProps) {
           timeUsed: allAnswered.reduce((sum, a) => sum + a.timeTakenMs, 0),
           timeAllowed: viewDurationMs,
           timestamp: Date.now(),
-        });
+        }));
       } else {
         setCurrentQIndex(nextIndex);
         questionStartRef.current = performance.now();
@@ -278,14 +271,7 @@ export function FaceVault({ difficulty, onComplete, onQuit }: ChallengeProps) {
         </div>
 
         {/* Difficulty change */}
-        {difficultyChange !== 'stable' && (
-          <div className={cn(
-            'text-center font-pixel text-pixel-sm mb-6 py-2 px-4 rounded-lg',
-            difficultyChange === 'up' ? 'bg-pixel-emerald/20 text-pixel-emerald' : 'bg-pixel-red/20 text-pixel-red'
-          )}>
-            {difficultyChange === 'up' ? 'Level Up!' : 'Level adjusted'}
-          </div>
-        )}
+        <LevelChangeBanner update={levelUpdate} />
 
         {/* Question breakdown */}
         <div className="space-y-3 mb-8">
@@ -323,7 +309,7 @@ export function FaceVault({ difficulty, onComplete, onQuit }: ChallengeProps) {
           <PixelButton variant="secondary" onClick={onQuit}>
             Back
           </PixelButton>
-          <PixelButton variant="primary" onClick={startRound}>
+          <PixelButton variant="primary" onClick={() => onPlayAgain(startRound)}>
             Play Again
           </PixelButton>
         </div>

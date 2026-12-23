@@ -52,9 +52,8 @@ function evaluateCondition(
       return state.profile.currentStreak >= cond.days;
 
     case 'difficulty_reached':
-      if (event.type !== 'challenge_completed') return false;
-      if (cond.challengeId && event.result.challengeId !== cond.challengeId) return false;
-      return event.result.difficulty >= cond.difficulty;
+      // The player's own level counts, not the level picked in Free Training
+      return Object.values(state.profile.categoryDifficulties).some(level => level >= cond.difficulty);
 
     case 'total_sessions':
       return state.history.length >= cond.count;

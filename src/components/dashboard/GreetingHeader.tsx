@@ -1,5 +1,5 @@
 import { useGameStore } from '../../state/game-store';
-import { selectCurrentTitle } from '../../state/selectors';
+import { selectCurrentStreak, selectCurrentTitle } from '../../state/selectors';
 
 function PixelLogo() {
   return (
@@ -28,7 +28,7 @@ function PixelLogo() {
 
 export function GreetingHeader() {
   const title = useGameStore(selectCurrentTitle);
-  const streak = useGameStore(s => s.profile.currentStreak);
+  const streak = useGameStore(selectCurrentStreak);
 
   const getGreeting = () => {
     const hour = new Date().getHours();

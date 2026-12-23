@@ -25,8 +25,16 @@ export interface ChallengeProps {
   difficulty: number;
   mode: 'daily' | 'free';
   dailySlot?: 1 | 2 | 3;
-  onComplete: (result: ChallengeResult) => void;
+  /** Saves the result and returns what it did to the player's level */
+  onComplete: (result: ChallengeResult) => LevelUpdate;
+  /** Calls `restart`, or moves on to the new level if the level changed */
+  onPlayAgain: (restart: () => void) => void;
   onQuit: () => void;
+}
+
+export interface LevelUpdate {
+  change: 'up' | 'down' | 'stable';
+  level: number;
 }
 
 export interface ChallengeResult {

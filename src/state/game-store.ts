@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { GameState, PlayerProfile, DailyState, SessionRecord, UserSettings } from '../types';
-import type { ChallengeCategory, ChallengeResult } from '../types';
-import { getTodayString, isYesterday } from '../utils/date';
+import type { ChallengeCategory, ChallengeResult, LevelUpdate } from '../types';
+import { getDaysBetween, getTodayString } from '../utils/date';
 import { calculateNewDifficulty } from '../engine/adaptive-difficulty';
 import { checkAchievements } from '../engine/achievement-engine';
 import { v4Id } from './persistence';
@@ -39,8 +39,13 @@ const initialState: GameState = {
   settings: defaultSettings,
 };
 
+interface RecordOutcome extends LevelUpdate {
+  previousLevel: number;
+  newAchievements: string[];
+}
+
 interface GameActions {
-  recordChallengeResult: (challengeId: string, category: ChallengeCategory, result: ChallengeResult, mode: 'daily' | 'free', dailySlot?: 1 | 2 | 3) => string[];
+  recordChallengeResult: (challengeId: string, category: ChallengeCategory, result: ChallengeResult, mode: 'daily' | 'free', dailySlot?: 1 | 2 | 3) => RecordOutcome;
   setDailyChallenges: (state: DailyState) => void;
   unlockAchievement: (achievementId: string) => void;
   updateStreak: () => void;
@@ -59,30 +64,33 @@ export const useGameStore = create<GameStore>()(
       ...initialState,
 
       recordChallengeResult: (challengeId, category, result, mode, dailySlot) => {
+        const currentState = get();
+        // Replaying a finished daily counts as free training
+        const isDaily = mode === 'daily' && !!dailySlot && !currentState.dailyState.completed[dailySlot - 1];
+
         const record: SessionRecord = {
           id: v4Id(),
           challengeId,
           category,
           result,
-          mode,
+          mode: isDaily ? 'daily' : 'free',
           date: getTodayString(),
         };
 
-        const currentState = get();
         const currentDiff = currentState.profile.categoryDifficulties[category] || 1;
         const history = [...(currentState.profile.categoryHistory[category] || [])];
         history.unshift({ score: result.score, difficulty: result.difficulty, timestamp: result.timestamp });
         if (history.length > 20) history.length = 20;
 
-        const { newDifficulty } = calculateNewDifficulty(currentDiff, history);
+        const { newDifficulty, reason } = calculateNewDifficulty(currentDiff, history);
 
         const newCompleted = [...currentState.dailyState.completed];
-        if (mode === 'daily' && dailySlot) {
+        if (isDaily) {
           newCompleted[dailySlot - 1] = true;
         }
 
         const newDailyChallenges = currentState.dailyState.challenges.map((c, i) => {
-          if (mode === 'daily' && dailySlot && i === dailySlot - 1) {
+          if (isDaily && i === dailySlot - 1) {
             return { ...c, result };
           }
           return c;
@@ -100,7 +108,8 @@ export const useGameStore = create<GameStore>()(
             },
             categoryHistory: {
               ...state.profile.categoryHistory,
-              [category]: history,
+              // A new level starts with a clean slate
+              [category]: reason === 'stable' ? history : [],
             },
           },
           dailyState: {
@@ -133,11 +142,11 @@ export const useGameStore = create<GameStore>()(
 
         // Check if all dailies complete -> update streak
         const finalState = get();
-        if (finalState.dailyState.completed.every(Boolean)) {
+        if (isDaily && finalState.dailyState.completed.every(Boolean)) {
           get().updateStreak();
         }
 
-        return newAchievements;
+        return { change: reason, level: newDifficulty, previousLevel: currentDiff, newAchievements };
       },
 
       setDailyChallenges: (dailyState) => set({ dailyState }),
@@ -157,23 +166,20 @@ export const useGameStore = create<GameStore>()(
       },
 
       updateStreak: () => {
-        const today = getTodayString();
         set((state) => {
           const { lastActiveDate, currentStreak } = state.profile;
-          let newStreak: number;
-          if (lastActiveDate === today) {
-            newStreak = currentStreak;
-          } else if (isYesterday(lastActiveDate) || lastActiveDate === '') {
-            newStreak = currentStreak + 1;
-          } else {
-            newStreak = 1;
-          }
+          // The day the dailies belong to, even if they were finished after midnight
+          const dailyDate = state.dailyState.date || getTodayString();
+          const daysSince = lastActiveDate ? getDaysBetween(lastActiveDate, dailyDate) : Infinity;
+          let newStreak = 1;
+          if (daysSince === 0) newStreak = currentStreak;
+          else if (daysSince === 1) newStreak = currentStreak + 1;
           return {
             profile: {
               ...state.profile,
               currentStreak: newStreak,
               longestStreak: Math.max(state.profile.longestStreak, newStreak),
-              lastActiveDate: today,
+              lastActiveDate: dailyDate,
             },
           };
         });

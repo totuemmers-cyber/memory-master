@@ -1,33 +1,17 @@
 import type { GameStore } from './game-store';
 import type { CategoryStats, StreakDay } from '../types';
 import type { ChallengeCategory } from '../types';
-import { getLastNDays } from '../utils/date';
-
-const TITLES = {
-  novice: { id: 'novice', name: 'Novice', rank: 0 },
-  observer: { id: 'observer', name: 'Observer', rank: 1 },
-  apprentice: { id: 'apprentice', name: 'Apprentice', rank: 2 },
-  memoryAdept: { id: 'memory-adept', name: 'Memory Adept', rank: 4 },
-  memoryAthlete: { id: 'memory-athlete', name: 'Memory Athlete', rank: 5 },
-  grandMaster: { id: 'grand-master-of-memory', name: 'Grand Master of Memory', rank: 6 },
-} as const;
+import { getCurrentTitle } from '../engine/title-engine';
+import { getLastNDays, isToday, isYesterday } from '../utils/date';
 
 export function selectCurrentTitle(state: GameStore) {
-  const diffs = state.profile.categoryDifficulties;
-  const values = Object.values(diffs).filter((v): v is number => v !== undefined);
+  return getCurrentTitle(state.profile.categoryDifficulties);
+}
 
-  if (values.length === 0) return TITLES.novice;
-
-  const avg = values.reduce((a, b) => a + b, 0) / values.length;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-
-  if (values.length >= 7 && min >= 8) return TITLES.grandMaster;
-  if (avg >= 7) return TITLES.memoryAthlete;
-  if (avg >= 5) return TITLES.memoryAdept;
-  if (max >= 5) return TITLES.apprentice;
-  if (max >= 3) return TITLES.observer;
-  return TITLES.novice;
+/** The stored streak only counts while it can still be continued */
+export function selectCurrentStreak(state: GameStore): number {
+  const { currentStreak, lastActiveDate } = state.profile;
+  return isToday(lastActiveDate) || isYesterday(lastActiveDate) ? currentStreak : 0;
 }
 
 export function selectCategoryStats(state: GameStore): CategoryStats[] {

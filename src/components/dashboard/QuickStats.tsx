@@ -5,6 +5,7 @@ import { PixelCard } from '../ui/PixelCard';
 export function QuickStats() {
   const navigate = useNavigate();
   const history = useGameStore(s => s.history);
+  const categoryLevels = useGameStore(s => s.profile.categoryDifficulties);
 
   if (history.length === 0) {
     return (
@@ -24,7 +25,7 @@ export function QuickStats() {
   const recent = history.slice(-10);
   const avgScore = Math.round(recent.reduce((sum, r) => sum + r.result.score, 0) / recent.length);
   const bestScore = Math.max(...history.map(r => r.result.score));
-  const maxDiff = Math.max(...history.map(r => r.result.difficulty));
+  const maxDiff = Math.max(1, ...Object.values(categoryLevels));
 
   return (
     <div className="mb-6">
