@@ -1,6 +1,7 @@
 import { shuffle } from '../../utils/random';
 
 export interface StoryQuestion {
+  sentence: number; // index of the last sentence needed to answer
   text: string;
   correctAnswer: string;
   type: 'multipleChoice' | 'yesNo' | 'numberInput';
@@ -25,8 +26,8 @@ const SPORTS = ['soccer', 'tennis', 'swimming', 'cycling', 'basketball', 'runnin
 const CITIES = ['London', 'Paris', 'Tokyo', 'Berlin', 'Rome', 'Sydney', 'Toronto', 'Madrid'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const SUBJECTS = ['math', 'history', 'science', 'English', 'art', 'music', 'geography', 'biology'];
-const VEHICLES = ['car', 'bus', 'train', 'bicycle', 'boat', 'plane', 'scooter', 'taxi'];
+const SUBJECTS = ['math', 'history', 'chemistry', 'English', 'art', 'music', 'geography', 'biology'];
+const VEHICLES = ['car', 'bus', 'train', 'bicycle', 'boat', 'plane', 'scooter', 'tram'];
 const CAKE_FLAVORS = ['chocolate', 'vanilla', 'strawberry', 'lemon', 'carrot', 'red velvet', 'coconut', 'banana'];
 const GAMES = ['charades', 'trivia', 'karaoke', 'board games', 'musical chairs', 'hide and seek'];
 const GENRES = ['mystery', 'sci-fi', 'romance', 'thriller', 'fantasy', 'biography', 'comedy', 'horror'];
@@ -57,6 +58,11 @@ function pickExcept<T>(arr: T[], ...exclude: T[]): T {
 }
 function num(min: number, max: number): number { return min + Math.floor(Math.random() * (max - min + 1)); }
 
+function ordinal(n: number): string {
+  const suffix = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';
+  return `${n}${suffix}`;
+}
+
 function mcDistractors(correct: string, pool: string[], count = 3): string[] {
   return shuffle(pool.filter(p => p !== correct)).slice(0, count);
 }
@@ -70,17 +76,17 @@ function numMcOptions(correct: number, min: number, max: number): string[] {
   return shuffle([String(correct), ...[...d].map(String).slice(0, 3)]);
 }
 
-function mc(text: string, correct: string, pool: string[]): StoryQuestion {
-  return { text, correctAnswer: correct, type: 'multipleChoice', options: shuffle([correct, ...mcDistractors(correct, pool)]) };
+function mc(sentence: number, text: string, correct: string, pool: string[]): StoryQuestion {
+  return { sentence, text, correctAnswer: correct, type: 'multipleChoice', options: shuffle([correct, ...mcDistractors(correct, pool)]) };
 }
 
 
-function ni(text: string, correct: number, min = 0, max = 99): StoryQuestion {
-  return { text, correctAnswer: String(correct), type: 'numberInput', min, max };
+function ni(sentence: number, text: string, correct: number, min = 0, max = 99): StoryQuestion {
+  return { sentence, text, correctAnswer: String(correct), type: 'numberInput', min, max };
 }
 
-function numMc(text: string, correct: number, min: number, max: number): StoryQuestion {
-  return { text, correctAnswer: String(correct), type: 'multipleChoice', options: numMcOptions(correct, min, max) };
+function numMc(sentence: number, text: string, correct: number, min: number, max: number): StoryQuestion {
+  return { sentence, text, correctAnswer: String(correct), type: 'multipleChoice', options: numMcOptions(correct, min, max) };
 }
 
 type TemplateBuilder = () => FilledStory;
@@ -103,14 +109,14 @@ const TEMPLATES: TemplateBuilder[] = [
         `The store was having a ${num(10, 50)}% off sale that week.`,
       ],
       questions: [
-        mc(`Who went shopping?`, name, NAMES),
-        numMc(`How many ${item1}s were bought?`, count1, 1, 10),
-        mc(`What color was the ${item2}?`, color, COLORS),
-        mc(`What day did they go shopping?`, day, DAYS),
-        mc(`Where did ${name} go shopping?`, store, PLACES),
-        ni(`How much was the total bill?`, bill, 5, 120),
-        mc(`What drink did ${name} have on the way home?`, drink, DRINKS),
-        mc(`Who called ${name}?`, friend, NAMES),
+        mc(0, `Who went shopping?`, name, NAMES),
+        numMc(1, `How many ${item1}s were bought?`, count1, 1, 10),
+        mc(2, `What color was the ${item2}?`, color, COLORS),
+        mc(0, `What day did they go shopping?`, day, DAYS),
+        mc(0, `Where did ${name} go shopping?`, store, PLACES),
+        ni(3, `How much was the total bill?`, bill, 5, 120),
+        mc(4, `What drink did ${name} have on the way home?`, drink, DRINKS),
+        mc(5, `Who called ${name}?`, friend, NAMES),
       ],
     };
   },
@@ -133,14 +139,14 @@ const TEMPLATES: TemplateBuilder[] = [
         `${name} saved ${num(2, 4)} portions of leftovers in the fridge.`,
       ],
       questions: [
-        numMc(`How many guests was ${name} cooking for?`, guests, 1, 15),
-        mc(`What was ${name} cooking?`, dish, FOODS),
-        numMc(`How many ${veg} were needed?`, count1, 1, 10),
-        mc(`What spice did ${name} use?`, spice, SPICES),
-        mc(`What color was the cutting board?`, color, COLORS),
-        ni(`What temperature was the oven set to?`, temp, 100, 300),
-        ni(`How many minutes did the dish take?`, minutes, 10, 90),
-        mc(`Who helped set the table?`, friend, NAMES),
+        numMc(0, `How many guests was ${name} cooking for?`, guests, 1, 15),
+        mc(0, `What was ${name} cooking?`, dish, FOODS),
+        numMc(1, `How many ${veg} were needed?`, count1, 1, 10),
+        mc(1, `What spice did ${name} use?`, spice, SPICES),
+        mc(3, `What color was the cutting board?`, color, COLORS),
+        ni(2, `What temperature was the oven set to?`, temp, 100, 300),
+        ni(4, `How many minutes did the dish take?`, minutes, 10, 90),
+        mc(5, `Who helped set the table?`, friend, NAMES),
       ],
     };
   },
@@ -162,14 +168,14 @@ const TEMPLATES: TemplateBuilder[] = [
         `${name} met a traveler named ${pickExcept(NAMES, name)} at the hotel.`,
       ],
       questions: [
-        mc(`Where did ${name} travel to?`, city, CITIES),
-        mc(`How did ${name} travel?`, vehicle, VEHICLES),
-        numMc(`How many days was the trip?`, days, 1, 16),
-        mc(`In which month did ${name} travel?`, month, MONTHS),
-        mc(`What was the hotel called?`, hotel, ['Hotel Grand', 'Hotel Royal', 'Hotel Palace', 'Hotel Sunrise', 'Hotel Ocean', 'Hotel Mountain', 'Hotel Central', 'Hotel Harbor']),
-        mc(`What landmark did ${name} visit?`, landmark, LANDMARKS),
-        mc(`What color was the souvenir?`, color, COLORS),
-        mc(`What souvenir did ${name} buy?`, item, ITEMS),
+        mc(0, `Where did ${name} travel to?`, city, CITIES),
+        mc(1, `How did ${name} travel?`, vehicle, VEHICLES),
+        numMc(2, `How many days was the trip?`, days, 1, 16),
+        mc(0, `In which month did ${name} travel?`, month, MONTHS),
+        mc(2, `What was the hotel called?`, hotel, ['Hotel Grand', 'Hotel Royal', 'Hotel Palace', 'Hotel Sunrise', 'Hotel Ocean', 'Hotel Mountain', 'Hotel Central', 'Hotel Harbor']),
+        mc(3, `What landmark did ${name} visit?`, landmark, LANDMARKS),
+        mc(4, `What color was the souvenir?`, color, COLORS),
+        mc(4, `What souvenir did ${name} buy?`, item, ITEMS),
       ],
     };
   },
@@ -177,29 +183,29 @@ const TEMPLATES: TemplateBuilder[] = [
   // 4. Birthday party
   () => {
     const name = pick(NAMES); const age = num(5, 40); const guests = num(4, 20);
-    const gift = pick(ITEMS); const cake = pick(CAKE_FLAVORS); const friend = pickExcept(NAMES, name);
-    const place = pick(['house', 'garden', 'restaurant', 'park', 'rooftop', 'backyard']);
+    const gift = pickExcept(ITEMS, 'hat'); const cake = pick(CAKE_FLAVORS); const friend = pickExcept(NAMES, name);
+    const place = pick(['beach', 'museum', 'restaurant', 'park', 'rooftop', 'backyard']);
     const game = pick(GAMES); const hatColor = pick(COLORS); const hours = num(2, 5);
     return {
       sentences: [
-        `${name} celebrated their ${age}th birthday at the ${place}.`,
+        `${name} celebrated their ${ordinal(age)} birthday at the ${place}.`,
         `There were ${guests} guests at the party.`,
         `${friend} brought a ${pick(COLORS)} ${gift} as a present.`,
-        `The birthday cake was ${cake} flavored with ${num(5, 25)} candles.`,
+        `The birthday cake was ${cake} flavored with ${age} candles.`,
         `They played ${game} and everyone had a great time.`,
         `${name} wore a ${hatColor} party hat the whole evening.`,
         `The party lasted ${hours} hours.`,
         `Everyone drank ${pick(DRINKS)} and ate ${pick(SNACKS)}.`,
       ],
       questions: [
-        ni(`How old did ${name} turn?`, age, 1, 50),
-        numMc(`How many guests were there?`, guests, 1, 25),
-        mc(`What flavor was the cake?`, cake, CAKE_FLAVORS),
-        mc(`Who brought the gift?`, friend, NAMES),
-        mc(`What gift did ${friend} bring?`, gift, ITEMS),
-        mc(`What game did they play?`, game, GAMES),
-        mc(`What color was ${name}'s party hat?`, hatColor, COLORS),
-        mc(`Where was the party held?`, place, ['house', 'garden', 'restaurant', 'park', 'rooftop', 'backyard']),
+        ni(0, `How old did ${name} turn?`, age, 1, 50),
+        numMc(1, `How many guests were there?`, guests, 1, 25),
+        mc(3, `What flavor was the cake?`, cake, CAKE_FLAVORS),
+        mc(2, `Who brought the gift?`, friend, NAMES),
+        mc(2, `What gift did ${friend} bring?`, gift, ITEMS),
+        mc(4, `What game did they play?`, game, GAMES),
+        mc(5, `What color was ${name}'s party hat?`, hatColor, COLORS),
+        mc(0, `Where was the party held?`, place, ['beach', 'museum', 'restaurant', 'park', 'rooftop', 'backyard']),
       ],
     };
   },
@@ -222,21 +228,21 @@ const TEMPLATES: TemplateBuilder[] = [
         `That evening, ${name} had ${num(1, 4)} hours of homework.`,
       ],
       questions: [
-        mc(`What subject had the surprise quiz?`, subject, SUBJECTS),
-        mc(`Who was the teacher?`, teacher, NAMES),
-        mc(`What grade did ${name} get?`, grade, ['A', 'B', 'C', 'B+', 'A-', 'D']),
-        numMc(`How many students were in the class?`, students, 10, 40),
-        mc(`Who did ${name} sit with at lunch?`, friend, NAMES),
-        mc(`What did ${name} eat for lunch?`, food, FOODS),
-        mc(`What was the second class after lunch?`, subject2, SUBJECTS),
-        ni(`What room number was ${subject2} in?`, roomNum, 100, 400),
+        mc(1, `What subject had the surprise quiz?`, subject, SUBJECTS),
+        mc(1, `Who was the teacher?`, teacher, NAMES),
+        mc(2, `What grade did ${name} get?`, grade, ['A', 'B', 'C', 'B+', 'A-', 'D']),
+        numMc(2, `How many students were in the class?`, students, 10, 40),
+        mc(3, `Who did ${name} sit with at lunch?`, friend, NAMES),
+        mc(3, `What did ${name} eat for lunch?`, food, FOODS),
+        mc(4, `What class did ${name} have after lunch?`, subject2, SUBJECTS),
+        ni(4, `What room number was ${subject2} in?`, roomNum, 100, 400),
       ],
     };
   },
 
   // 6. Sports event
   () => {
-    const name = pick(NAMES); const sport = pick(SPORTS); const score1 = num(1, 5); const score2 = num(0, 5);
+    const name = pick(NAMES); const sport = pick(SPORTS); const score1 = num(1, 5); const score2 = num(0, score1 - 1);
     const team = pick(TEAM_NAMES); const team2 = pickExcept(TEAM_NAMES, team);
     const friend = pickExcept(NAMES, name); const color = pick(COLORS);
     const venue = `${pick(CITIES)} Arena`; const hotdogs = num(1, 4);
@@ -252,14 +258,14 @@ const TEMPLATES: TemplateBuilder[] = [
         `After the game, ${name} got a player's autograph.`,
       ],
       questions: [
-        mc(`What sport did ${name} watch?`, sport, SPORTS),
-        mc(`Which team won?`, team, TEAM_NAMES),
-        ni(`What was the winning team's score?`, score1, 0, 10),
-        ni(`What was the losing team's score?`, score2, 0, 10),
-        mc(`Who did ${name} sit with?`, friend, NAMES),
-        mc(`What color jersey did ${name} wear?`, color, COLORS),
-        ni(`How many hot dogs did they buy?`, hotdogs, 1, 6),
-        mc(`Where was the game played?`, venue, CITIES.map(c => `${c} Arena`)),
+        mc(0, `What sport did ${name} watch?`, sport, SPORTS),
+        mc(2, `Which team won?`, team, TEAM_NAMES),
+        ni(2, `What was the winning team's score?`, score1, 0, 10),
+        ni(2, `What was the losing team's score?`, score2, 0, 10),
+        mc(3, `Who did ${name} sit with?`, friend, NAMES),
+        mc(5, `What color jersey did ${name} wear?`, color, COLORS),
+        ni(4, `How many hot dogs did they buy?`, hotdogs, 1, 6),
+        mc(0, `Where was the game played?`, venue, CITIES.map(c => `${c} Arena`)),
       ],
     };
   },
@@ -269,7 +275,7 @@ const TEMPLATES: TemplateBuilder[] = [
     const name = pick(NAMES); const flower = pick(FLOWERS); const count1 = num(3, 12);
     const animal = pick(ANIMALS); const color = pick(COLORS); const friend = pickExcept(NAMES, name);
     const tree = pick(TREES); const insect = pick(INSECTS); const count2 = num(2, 8);
-    const weather = pick(WEATHER); const day = pick(DAYS);
+    const weather = pick(['sunny', 'cloudy', 'foggy', 'chilly', 'humid']); const day = pick(DAYS);
     return {
       sentences: [
         `${name} spent ${day} working in the garden.`,
@@ -282,14 +288,14 @@ const TEMPLATES: TemplateBuilder[] = [
         `By the end, ${name} had filled ${num(2, 6)} bags with garden waste.`,
       ],
       questions: [
-        mc(`What day did ${name} work in the garden?`, day, DAYS),
-        numMc(`How many ${flower} seeds did ${name} plant?`, count1, 1, 15),
-        mc(`What flower did ${name} plant?`, flower, FLOWERS),
-        mc(`What animal appeared?`, animal, ANIMALS),
-        mc(`What color was the flower bed?`, color, COLORS),
-        mc(`What was the weather like?`, weather, WEATHER),
-        mc(`Who helped ${name}?`, friend, NAMES),
-        numMc(`How many ${insect}s did they find?`, count2, 1, 10),
+        mc(0, `What day did ${name} work in the garden?`, day, DAYS),
+        numMc(1, `How many ${flower} seeds did ${name} plant?`, count1, 1, 15),
+        mc(1, `What flower did ${name} plant?`, flower, FLOWERS),
+        mc(2, `What animal appeared?`, animal, ANIMALS),
+        mc(1, `What color was the flower bed?`, color, COLORS),
+        mc(3, `What was the weather like?`, weather, ['sunny', 'cloudy', 'foggy', 'chilly', 'humid']),
+        mc(4, `Who helped ${name}?`, friend, NAMES),
+        numMc(5, `How many ${insect}s did they find?`, count2, 1, 10),
       ],
     };
   },
@@ -313,14 +319,14 @@ const TEMPLATES: TemplateBuilder[] = [
         `${name} took the ${transport} home.`,
       ],
       questions: [
-        mc(`What day was it?`, day, DAYS),
-        mc(`What was the project called?`, project, ['Phoenix', 'Atlas', 'Nova', 'Orion', 'Echo', 'Summit', 'Pulse', 'Drift']),
-        ni(`How many slides did ${colleague} present?`, slides, 1, 30),
-        ni(`How many emails did ${name} have?`, emails, 1, 50),
-        mc(`What did ${name} have for lunch?`, food, FOODS),
-        mc(`Who is the boss?`, boss, NAMES),
-        mc(`When was the new deadline?`, month, MONTHS),
-        mc(`How did ${name} get home?`, transport, VEHICLES),
+        mc(0, `What day was it?`, day, DAYS),
+        mc(1, `What was the project called?`, project, ['Phoenix', 'Atlas', 'Nova', 'Orion', 'Echo', 'Summit', 'Pulse', 'Drift']),
+        ni(2, `How many slides did ${colleague} present?`, slides, 1, 30),
+        ni(3, `How many emails did ${name} have?`, emails, 1, 50),
+        mc(4, `What did ${name} have for lunch?`, food, FOODS),
+        mc(5, `Who is the boss?`, boss, NAMES),
+        mc(5, `When was the new deadline?`, month, MONTHS),
+        mc(7, `How did ${name} get home?`, transport, VEHICLES),
       ],
     };
   },
@@ -344,14 +350,14 @@ const TEMPLATES: TemplateBuilder[] = [
         `${name} visited ${rooms} rooms in total before closing time.`,
       ],
       questions: [
-        mc(`Which museum did ${name} visit?`, `${museum} Museum`, ['City Museum', 'National Museum', 'Modern Museum', 'Natural History Museum', 'Art Museum', 'Science Museum', 'Heritage Museum', 'Royal Museum']),
-        ni(`How much did the ticket cost?`, price, 1, 40),
-        mc(`What color was the painting?`, color, COLORS),
-        mc(`Who painted the featured artwork?`, artist, NAMES),
-        numMc(`How many ${artifact} were in the collection?`, count2, 5, 70),
-        mc(`What did ${name} buy from the gift shop?`, item, ITEMS),
-        mc(`Who was the guide?`, friend, NAMES),
-        ni(`How many rooms did ${name} visit?`, rooms, 1, 20),
+        mc(0, `Which museum did ${name} visit?`, `${museum} Museum`, ['City Museum', 'National Museum', 'Modern Museum', 'Natural History Museum', 'Art Museum', 'Science Museum', 'Heritage Museum', 'Royal Museum']),
+        ni(1, `How much did the ticket cost?`, price, 1, 40),
+        mc(2, `What color was the painting?`, color, COLORS),
+        mc(2, `Who painted the featured artwork?`, artist, NAMES),
+        numMc(3, `How many ${artifact} were in the collection?`, count2, 5, 70),
+        mc(5, `What did ${name} buy from the gift shop?`, item, ITEMS),
+        mc(6, `Who was the guide?`, friend, NAMES),
+        ni(7, `How many rooms did ${name} visit?`, rooms, 1, 20),
       ],
     };
   },
@@ -375,14 +381,14 @@ const TEMPLATES: TemplateBuilder[] = [
         `${name} fed ${petName} ${pick(['chicken', 'fish', 'carrots', 'special kibble', 'rice'])} every day.`,
       ],
       questions: [
-        mc(`What type of pet does ${name} have?`, pet, ANIMALS),
-        mc(`What is the pet's name?`, petName, PET_NAMES),
-        mc(`What color is ${petName}?`, color, COLORS),
-        ni(`How old is ${petName}?`, age, 1, 15),
-        ni(`How much does ${petName} weigh?`, weight, 1, 50),
-        mc(`What is the vet's name?`, vet, NAMES),
-        mc(`What trick did ${petName} learn?`, trick, ['sit', 'shake', 'roll over', 'fetch', 'spin', 'lie down', 'high five', 'jump']),
-        mc(`Who brought treats for ${petName}?`, friend, NAMES),
+        mc(0, `What type of pet does ${name} have?`, pet, ANIMALS),
+        mc(0, `What is the pet's name?`, petName, PET_NAMES),
+        mc(0, `What color is ${petName}?`, color, COLORS),
+        ni(1, `How old is ${petName}?`, age, 1, 15),
+        ni(1, `How much does ${petName} weigh?`, weight, 1, 50),
+        mc(3, `What is the vet's name?`, vet, NAMES),
+        mc(4, `What trick did ${petName} learn?`, trick, ['sit', 'shake', 'roll over', 'fetch', 'spin', 'lie down', 'high five', 'jump']),
+        mc(5, `Who brought treats for ${petName}?`, friend, NAMES),
       ],
     };
   },
@@ -406,14 +412,14 @@ const TEMPLATES: TemplateBuilder[] = [
         `Before leaving, ${name} sat in the reading corner for ${num(15, 45)} minutes.`,
       ],
       questions: [
-        mc(`What genre was the recommended book?`, genre, GENRES),
-        mc(`Who was the librarian?`, librarian, NAMES),
-        mc(`What was the book called?`, book, BOOKS),
-        mc(`Who wrote the book?`, author, NAMES),
-        ni(`How many pages did the book have?`, pages, 50, 500),
-        mc(`What color was the magazine shelf?`, color, COLORS),
-        ni(`In how many days was the book due?`, dueDays, 1, 30),
-        mc(`Who was studying at the library?`, friend, NAMES),
+        mc(1, `What genre was the recommended book?`, genre, GENRES),
+        mc(1, `Who was the librarian?`, librarian, NAMES),
+        mc(1, `What was the book called?`, book, BOOKS),
+        mc(2, `Who wrote the book?`, author, NAMES),
+        ni(2, `How many pages did the book have?`, pages, 50, 500),
+        mc(3, `What color was the magazine shelf?`, color, COLORS),
+        ni(5, `In how many days was the book due?`, dueDays, 1, 30),
+        mc(4, `Who was studying at the library?`, friend, NAMES),
       ],
     };
   },
@@ -436,14 +442,14 @@ const TEMPLATES: TemplateBuilder[] = [
         `After the show, they waited ${num(10, 30)} minutes to get out of the parking lot.`,
       ],
       questions: [
-        mc(`Which band did ${name} see?`, band, BANDS),
-        mc(`Where was the concert?`, venue, ['Grand Arena', 'Star Theater', 'City Hall', 'Rock Dome', 'Open Air Stage', 'The Warehouse']),
-        ni(`How much did the ticket cost?`, price, 5, 200),
-        numMc(`How many songs did the band play?`, songs, 5, 30),
-        mc(`What color was the ${merch}?`, color, COLORS),
-        mc(`What merchandise did ${name} buy?`, merch, MERCH),
-        mc(`Who came to the concert with ${name}?`, friend, NAMES),
-        numMc(`How many encores were there?`, encores, 1, 4),
+        mc(0, `Which band did ${name} see?`, band, BANDS),
+        mc(0, `Where was the concert?`, venue, ['Grand Arena', 'Star Theater', 'City Hall', 'Rock Dome', 'Open Air Stage', 'The Warehouse']),
+        ni(1, `How much did the ticket cost?`, price, 5, 200),
+        numMc(2, `How many songs did the band play?`, songs, 5, 30),
+        mc(3, `What color was the ${merch}?`, color, COLORS),
+        mc(3, `What merchandise did ${name} buy?`, merch, MERCH),
+        mc(4, `Who came to the concert with ${name}?`, friend, NAMES),
+        numMc(2, `How many encores were there?`, encores, 1, 4),
       ],
     };
   },
@@ -458,7 +464,7 @@ const TEMPLATES: TemplateBuilder[] = [
     return {
       sentences: [
         `${name} moved from ${oldCity} to ${newCity} on ${pick(DAYS)}.`,
-        `The new apartment had ${rooms} rooms on the ${num(1, 8)}th floor.`,
+        `The new apartment had ${rooms} rooms on the ${ordinal(num(1, 8))} floor.`,
         `${name} packed ${boxes} boxes into a ${color} moving truck.`,
         `${friend} and ${helper} came to help carry the heavy ${furniture}.`,
         `The drive took ${num(2, 8)} hours.`,
@@ -467,14 +473,14 @@ const TEMPLATES: TemplateBuilder[] = [
         `The new neighbor, ${neighbor}, brought over a ${pick(['cake', 'pie', 'flowers', 'wine', 'fruit basket'])} as a welcome gift.`,
       ],
       questions: [
-        mc(`Where did ${name} move from?`, oldCity, CITIES),
-        mc(`Where did ${name} move to?`, newCity, CITIES),
-        ni(`How many rooms does the new place have?`, rooms, 1, 8),
-        ni(`How many boxes did ${name} pack?`, boxes, 5, 50),
-        mc(`What color was the moving truck?`, color, COLORS),
-        mc(`Who helped ${name} move?`, friend, NAMES),
-        ni(`How many pizzas were ordered?`, pizzas, 1, 8),
-        mc(`Who is the new neighbor?`, neighbor, NAMES),
+        mc(0, `Where did ${name} move from?`, oldCity, CITIES),
+        mc(0, `Where did ${name} move to?`, newCity, CITIES),
+        ni(1, `How many rooms does the new place have?`, rooms, 1, 8),
+        ni(2, `How many boxes did ${name} pack?`, boxes, 5, 50),
+        mc(2, `What color was the moving truck?`, color, COLORS),
+        mc(3, `Which of these people helped ${name} move?`, friend, NAMES.filter(n => n !== helper)),
+        ni(5, `How many pizzas were ordered?`, pizzas, 1, 8),
+        mc(7, `Who is the new neighbor?`, neighbor, NAMES),
       ],
     };
   },
@@ -497,14 +503,14 @@ const TEMPLATES: TemplateBuilder[] = [
         `${name} left a $${num(3, 15)} tip for the excellent service.`,
       ],
       questions: [
-        mc(`What restaurant did ${name} go to?`, restaurant, RESTAURANTS),
-        mc(`What did ${name} order?`, dish, FOODS),
-        mc(`What did ${name} drink?`, drink, DRINKS),
-        mc(`What was the waiter's name?`, waiter, NAMES),
-        mc(`What dessert was recommended?`, dessert, DESSERTS),
-        ni(`How much was the total bill?`, bill, 10, 100),
-        mc(`Who joined ${name} for dinner?`, friend, NAMES),
-        ni(`What table number did they sit at?`, tableNum, 1, 25),
+        mc(0, `What restaurant did ${name} go to?`, restaurant, RESTAURANTS),
+        mc(2, `What did ${name} order?`, dish, FOODS),
+        mc(2, `What did ${name} drink?`, drink, DRINKS),
+        mc(3, `What was the waiter's name?`, waiter, NAMES),
+        mc(3, `What dessert was recommended?`, dessert, DESSERTS),
+        ni(5, `How much was the total bill?`, bill, 10, 100),
+        mc(4, `Who joined ${name} for dinner?`, friend, NAMES),
+        ni(6, `What table number did they sit at?`, tableNum, 1, 25),
       ],
     };
   },
@@ -528,14 +534,14 @@ const TEMPLATES: TemplateBuilder[] = [
         `The rain finally stopped around ${num(6, 9)} PM.`,
       ],
       questions: [
-        mc(`What day was it raining?`, day, DAYS),
-        mc(`What book was ${name} reading?`, book, BOOKS),
-        mc(`Who wrote the book?`, author, NAMES),
-        mc(`What drink did ${name} make?`, drink, DRINKS),
-        mc(`What movie did ${name} watch?`, movie, MOVIES),
-        mc(`Who called ${name}?`, friend, NAMES),
-        ni(`How many pieces did the puzzle have?`, pieces, 50, 600),
-        mc(`What color was the puzzle?`, color, COLORS),
+        mc(0, `What day was it raining?`, day, DAYS),
+        mc(1, `What book was ${name} reading?`, book, BOOKS),
+        mc(1, `Who wrote the book?`, author, NAMES),
+        mc(2, `What drink did ${name} make?`, drink, DRINKS),
+        mc(3, `What movie did ${name} watch?`, movie, MOVIES),
+        mc(4, `Who called ${name}?`, friend, NAMES),
+        ni(5, `How many pieces did the puzzle have?`, pieces, 50, 600),
+        mc(5, `What color was the puzzle?`, color, COLORS),
       ],
     };
   },
@@ -559,14 +565,14 @@ const TEMPLATES: TemplateBuilder[] = [
         `${name} found a ${pick(['feather', 'smooth stone', 'pinecone', 'fossil', 'arrowhead'])} on the trail.`,
       ],
       questions: [
-        mc(`Where did ${name} go camping?`, park, ['Pine Ridge', 'Blue Lake', 'Eagle Point', 'Bear Creek', 'Silver Falls', 'Sunset Valley']),
-        mc(`Who went camping with ${name}?`, friend, NAMES),
-        mc(`What color was the tent?`, color, COLORS),
-        ni(`How many fish did ${name} catch?`, fish, 0, 12),
-        mc(`What animal stole the food?`, animal, ['raccoon', 'deer', 'fox', 'squirrel', 'bear', 'owl']),
-        numMc(`How many shooting stars did they see?`, stars, 1, 15),
-        ni(`What was the temperature overnight?`, temp, 20, 80),
-        ni(`How many miles did they hike?`, miles, 1, 15),
+        mc(0, `Where did ${name} go camping?`, park, ['Pine Ridge', 'Blue Lake', 'Eagle Point', 'Bear Creek', 'Silver Falls', 'Sunset Valley']),
+        mc(0, `Who went camping with ${name}?`, friend, NAMES),
+        mc(1, `What color was the tent?`, color, COLORS),
+        ni(2, `How many fish did ${name} catch?`, fish, 0, 12),
+        mc(4, `What animal stole the food?`, animal, ['raccoon', 'deer', 'fox', 'squirrel', 'bear', 'owl']),
+        numMc(3, `How many shooting stars did they see?`, stars, 1, 15),
+        ni(5, `What was the temperature overnight?`, temp, 20, 80),
+        ni(6, `How many miles did they hike?`, miles, 1, 15),
       ],
     };
   },
@@ -576,12 +582,15 @@ export function buildStory(sentenceCount: number, questionCount: number): Filled
   const template = TEMPLATES[Math.floor(Math.random() * TEMPLATES.length)];
   const story = template();
 
-  // Ensure we don't ask for more than available
+  // Only ask about sentences the player gets to see
   const sc = Math.min(sentenceCount, story.sentences.length);
-  const qc = Math.min(questionCount, story.questions.length);
+  const answerable = story.questions.filter(q => q.sentence < sc);
+
+  // Ensure we don't ask for more than available
+  const qc = Math.min(questionCount, answerable.length);
 
   return {
     sentences: story.sentences.slice(0, sc),
-    questions: shuffle(story.questions).slice(0, qc),
+    questions: shuffle(answerable).slice(0, qc),
   };
 }

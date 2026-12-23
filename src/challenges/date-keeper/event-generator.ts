@@ -121,75 +121,76 @@ export function formatEventDate(event: HistoricalEvent, format: DateFormat): str
   }
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
-}
+const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-export function generateDistractorDates(
-  correctEvent: HistoricalEvent,
-  format: DateFormat,
-  count: number
-): string[] {
-  const correctStr = formatEventDate(correctEvent, format);
-  const distractors = new Set<string>();
+function latestYear(): number {
+  return new Date().getFullYear();
+}
 
-  const maxAttempts = count * 20;
-  let attempts = 0;
+/** Wrong year up to maxOffset years away, never in the future */
+function pickOtherYear(year: number, maxOffset: number): number {
+  const after = Math.min(maxOffset, latestYear() - year);
+  const goLater = after > 0 && Math.random() < 0.5;
+  return goLater ? year + randomInt(1, after) : year - randomInt(1, maxOffset);
+}
 
-  while (distractors.size < count && attempts < maxAttempts) {
-    attempts++;
-    let candidate: string;
+/** Wrong years where the correct one is equally likely to be 1st, 2nd, 3rd, ... in order */
+function pickOtherYears(year: number, count: number, maxOffset: number): number[] {
+  const yearsAfter = Math.max(0, Math.min(maxOffset, latestYear() - year));
+  const laterCount = Math.min(randomInt(0, count), yearsAfter);
+  const offsets = Array.from({ length: maxOffset }, (_, i) => i + 1);
+  const later = shuffleArray(offsets.slice(0, yearsAfter)).slice(0, laterCount);
+  const earlier = shuffleArray(offsets).slice(0, count - laterCount);
+  return [...later.map(o => year + o), ...earlier.map(o => year - o)];
+}
 
-    if (format === 'year') {
-      const offset = randomInt(1, 10) * (Math.random() < 0.5 ? -1 : 1);
-      const year = correctEvent.year + offset;
-      candidate = String(year);
-    } else if (format === 'monthYear') {
-      if (Math.random() < 0.5) {
-        // Same year, different month
-        let m = correctEvent.month;
-        while (m === correctEvent.month) {
-          m = randomInt(1, 12);
-        }
-        candidate = `${MONTH_NAMES[m - 1]} ${correctEvent.year}`;
-      } else {
-        // Same month, different year
-        const offset = randomInt(1, 8) * (Math.random() < 0.5 ? -1 : 1);
-        candidate = `${MONTH_NAMES[correctEvent.month - 1]} ${correctEvent.year + offset}`;
-      }
-    } else {
-      // full format: vary day, month, or year
-      const roll = Math.random();
-      if (roll < 0.33) {
-        // Vary day
-        const offset = randomInt(1, 10) * (Math.random() < 0.5 ? -1 : 1);
-        const d = clamp(correctEvent.day + offset, 1, 28);
-        candidate = `${MONTH_NAMES[correctEvent.month - 1]} ${d}, ${correctEvent.year}`;
-      } else if (roll < 0.66) {
-        // Vary month
-        let m = correctEvent.month;
-        while (m === correctEvent.month) {
-          m = randomInt(1, 12);
-        }
-        const d = clamp(correctEvent.day, 1, 28);
-        candidate = `${MONTH_NAMES[m - 1]} ${d}, ${correctEvent.year}`;
-      } else {
-        // Vary year
-        const offset = randomInt(1, 5) * (Math.random() < 0.5 ? -1 : 1);
-        candidate = `${MONTH_NAMES[correctEvent.month - 1]} ${correctEvent.day}, ${correctEvent.year + offset}`;
-      }
-    }
+/**
+ * Three wrong dates for a multiple-choice question.
+ * Every part (day, month, year) of the correct date is shared with exactly as many
+ * options as the wrong parts are, so the options alone don't reveal the answer.
+ */
+export function generateDistractorDates(correctEvent: HistoricalEvent, format: DateFormat): string[] {
+  const { month, day, year } = correctEvent;
 
-    if (candidate !== correctStr) {
-      distractors.add(candidate);
-    }
+  if (format === 'year') {
+    return pickOtherYears(year, 3, 10).map(String);
   }
 
-  return Array.from(distractors);
+  // The other month must also contain the correct day (no "February 30")
+  const otherMonths = MONTH_NAMES
+    .map((_, i) => i + 1)
+    .filter(m => m !== month && DAYS_IN_MONTH[m - 1] >= day);
+  const otherMonth = otherMonths[randomInt(0, otherMonths.length - 1)];
+
+  const variants: Partial<HistoricalEvent>[] = [];
+  if (format === 'monthYear') {
+    const otherYear = pickOtherYear(year, 8);
+    variants.push({ month: otherMonth }, { year: otherYear }, { month: otherMonth, year: otherYear });
+  } else {
+    const otherYear = pickOtherYear(year, 5);
+    const maxDay = Math.min(DAYS_IN_MONTH[month - 1], DAYS_IN_MONTH[otherMonth - 1]);
+    const otherDays = Array.from({ length: maxDay }, (_, i) => i + 1)
+      .filter(d => d !== day && Math.abs(d - day) <= 10);
+    const otherDay = otherDays[randomInt(0, otherDays.length - 1)];
+    variants.push(
+      { month: otherMonth, day: otherDay },
+      { month: otherMonth, year: otherYear },
+      { day: otherDay, year: otherYear }
+    );
+  }
+
+  return variants.map(v => formatEventDate({ ...correctEvent, ...v }, format));
+}
+
+/** Years offered in the dropdown: the correct one can be anywhere in the list */
+export function generateYearRange(year: number, length: number = 41): number[] {
+  const latestStart = Math.min(year, latestYear() - length + 1);
+  const start = randomInt(year - length + 1, latestStart);
+  return Array.from({ length }, (_, i) => start + i);
 }
 
 /** Parse a formatted date string back into {month, day, year} for comparison */

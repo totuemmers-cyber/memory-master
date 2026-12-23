@@ -18,6 +18,9 @@ const HAIR_COLORS: Record<HairColor, string> = {
   blue: '#3498DB',
 };
 
+// Black hair is as dark as the tile, so it gets a lighter outline
+const BLACK_HAIR_OUTLINE = '#7A7A94';
+
 interface PixelFaceProps {
   face: FaceData;
   size?: number;
@@ -27,6 +30,7 @@ interface PixelFaceProps {
 export function PixelFace({ face, size = 80, showName = false }: PixelFaceProps) {
   const skin = SKIN_COLORS[face.skinTone];
   const hair = HAIR_COLORS[face.hairColor];
+  const hasOutline = face.hairColor === 'black';
 
   return (
     <div className="flex flex-col items-center gap-1">
@@ -41,6 +45,11 @@ export function PixelFace({ face, size = 80, showName = false }: PixelFaceProps)
         <rect x="0" y="0" width="80" height="80" rx="8" fill="#1a1a2e" />
 
         {/* Hair behind head (long, bob, ponytail need back layer) */}
+        {hasOutline && (
+          <g stroke={BLACK_HAIR_OUTLINE} strokeWidth="3" strokeLinejoin="round">
+            <HairBack style={face.hairStyle} color={hair} />
+          </g>
+        )}
         <HairBack style={face.hairStyle} color={hair} />
 
         {/* Head shape */}
@@ -53,6 +62,11 @@ export function PixelFace({ face, size = 80, showName = false }: PixelFaceProps)
         <Mouth />
 
         {/* Hair on top */}
+        {hasOutline && (
+          <g stroke={BLACK_HAIR_OUTLINE} strokeWidth="3" strokeLinejoin="round">
+            <HairFront style={face.hairStyle} color={hair} />
+          </g>
+        )}
         <HairFront style={face.hairStyle} color={hair} />
 
         {/* Accessories */}

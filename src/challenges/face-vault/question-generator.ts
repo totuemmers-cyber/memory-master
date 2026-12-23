@@ -1,4 +1,5 @@
-import type { FaceData, FaceQuestion } from './types';
+import type { Accessory, FaceData, FaceQuestion, HairColor, HairStyle, HeadShape } from './types';
+import { generateFaces, generateFallbackFaces } from './face-generator';
 
 function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];
@@ -32,9 +33,18 @@ export function generateNameQuestions(faces: FaceData[]): FaceQuestion[] {
   }));
 }
 
+/** Under a hat, short, spiky and mohawk hair all look like the same small strip */
+const STYLES_HIDDEN_BY_HAT: HairStyle[] = ['short', 'spiky', 'mohawk'];
+
+function isStyleHiddenByHat(face: FaceData): boolean {
+  return face.accessory === 'hat' && STYLES_HIDDEN_BY_HAT.includes(face.hairStyle);
+}
+
 /**
  * Attribute-based questions:
  * "Who had glasses?", "Who had blue hair?", "Who had a hat?", etc.
+ * Only asks about attributes that exactly one face visibly has, so it can
+ * return fewer than `count` questions. Use generateRound to get the full count.
  */
 export function generateAttributeQuestions(faces: FaceData[], count: number): FaceQuestion[] {
   if (count === 0) return [];
@@ -42,45 +52,37 @@ export function generateAttributeQuestions(faces: FaceData[], count: number): Fa
   const allNames = faces.map(f => f.name);
   const candidates: FaceQuestion[] = [];
 
+  const addIfUnique = (attribute: string, hasAttribute: (face: FaceData) => boolean) => {
+    const matches = faces.filter(hasAttribute);
+    if (matches.length !== 1) return;
+    candidates.push({
+      id: `attr-${candidates.length}`,
+      text: `Who had ${attribute}?`,
+      correctAnswer: matches[0].name,
+      options: buildNameOptions(matches[0].name, allNames),
+    });
+  };
+
   // Accessory questions
-  const accessoryLabels: Record<string, string> = {
+  const accessoryLabels: Record<Exclude<Accessory, 'none'>, string> = {
     glasses: 'glasses',
     hat: 'a hat',
     earring: 'an earring',
   };
 
-  for (const face of faces) {
-    if (face.accessory !== 'none') {
-      candidates.push({
-        id: `attr-acc-${face.id}`,
-        text: `Who had ${accessoryLabels[face.accessory]}?`,
-        correctAnswer: face.name,
-        options: buildNameOptions(face.name, allNames),
-      });
-    }
+  for (const [accessory, label] of Object.entries(accessoryLabels)) {
+    addIfUnique(label, f => f.accessory === accessory);
   }
 
-  // Hair color questions
-  const hairColorLabels: Record<string, string> = {
-    black: 'black',
-    brown: 'brown',
-    blonde: 'blonde',
-    red: 'red',
-    gray: 'gray',
-    blue: 'blue',
-  };
+  // Hair color questions (a bald face has no visible hair color)
+  const hairColors: HairColor[] = ['black', 'brown', 'blonde', 'red', 'gray', 'blue'];
 
-  for (const face of faces) {
-    candidates.push({
-      id: `attr-hair-${face.id}`,
-      text: `Who had ${hairColorLabels[face.hairColor]} hair?`,
-      correctAnswer: face.name,
-      options: buildNameOptions(face.name, allNames),
-    });
+  for (const color of hairColors) {
+    addIfUnique(`${color} hair`, f => f.hairStyle !== 'bald' && f.hairColor === color);
   }
 
   // Hair style questions
-  const hairStyleLabels: Record<string, string> = {
+  const hairStyleLabels: Record<HairStyle, string> = {
     short: 'short hair',
     long: 'long hair',
     curly: 'curly hair',
@@ -90,68 +92,59 @@ export function generateAttributeQuestions(faces: FaceData[], count: number): Fa
     bob: 'a bob cut',
     mohawk: 'a mohawk',
   };
+  const hasHiddenStyle = faces.some(isStyleHiddenByHat);
 
-  for (const face of faces) {
-    candidates.push({
-      id: `attr-style-${face.id}`,
-      text: `Who had ${hairStyleLabels[face.hairStyle]}?`,
-      correctAnswer: face.name,
-      options: buildNameOptions(face.name, allNames),
-    });
+  for (const [style, label] of Object.entries(hairStyleLabels)) {
+    // A hidden style could be any of these, so none of them is clearly unique
+    if (hasHiddenStyle && STYLES_HIDDEN_BY_HAT.includes(style as HairStyle)) continue;
+    addIfUnique(label, f => f.hairStyle === style);
   }
 
   // Skin tone question (only for distinctive tones)
-  const toneLabels: Record<string, string> = {
-    light: 'the lightest skin',
-    dark: 'the darkest skin',
-  };
-
-  for (const face of faces) {
-    if (face.skinTone in toneLabels) {
-      // Only ask if this face is the only one with that tone
-      const sameCount = faces.filter(f => f.skinTone === face.skinTone).length;
-      if (sameCount === 1) {
-        candidates.push({
-          id: `attr-skin-${face.id}`,
-          text: `Who had ${toneLabels[face.skinTone]}?`,
-          correctAnswer: face.name,
-          options: buildNameOptions(face.name, allNames),
-        });
-      }
-    }
-  }
+  addIfUnique('the lightest skin', f => f.skinTone === 'light');
+  addIfUnique('the darkest skin', f => f.skinTone === 'dark');
 
   // Head shape questions
-  const shapeLabels: Record<string, string> = {
+  const shapeLabels: Record<HeadShape, string> = {
     round: 'a round face',
     square: 'a square face',
     oval: 'an oval face',
   };
 
-  for (const face of faces) {
-    // Only ask if unique head shape
-    const sameCount = faces.filter(f => f.headShape === face.headShape).length;
-    if (sameCount === 1) {
-      candidates.push({
-        id: `attr-head-${face.id}`,
-        text: `Who had ${shapeLabels[face.headShape]}?`,
-        correctAnswer: face.name,
-        options: buildNameOptions(face.name, allNames),
-      });
-    }
+  for (const [shape, label] of Object.entries(shapeLabels)) {
+    addIfUnique(label, f => f.headShape === shape);
   }
 
-  // Deduplicate by question text (keep first occurrence)
-  const seen = new Set<string>();
-  const unique = candidates.filter(q => {
-    if (seen.has(q.text)) return false;
-    seen.add(q.text);
-    return true;
-  });
-
   // Shuffle and return requested count
-  return shuffle(unique).slice(0, count).map((q, i) => ({
+  return shuffle(candidates).slice(0, count).map((q, i) => ({
     ...q,
     id: `attr-q-${i}`,
   }));
+}
+
+interface FaceRound {
+  faces: FaceData[];
+  questions: FaceQuestion[];
+}
+
+function buildRound(faces: FaceData[], extraQuestions: number): FaceRound {
+  return {
+    faces,
+    questions: [...generateNameQuestions(faces), ...generateAttributeQuestions(faces, extraQuestions)],
+  };
+}
+
+/**
+ * Generate the faces and all questions for one round.
+ * Draws new faces until they have enough unique attributes for the extra questions.
+ */
+export function generateRound(faceCount: number, extraQuestions: number): FaceRound {
+  const maxAttempts = 50;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const round = buildRound(generateFaces(faceCount), extraQuestions);
+    if (round.questions.length === faceCount + extraQuestions) return round;
+  }
+
+  return buildRound(generateFallbackFaces(faceCount), extraQuestions);
 }

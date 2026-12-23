@@ -76,3 +76,20 @@ export function generateFaces(count: number): FaceData[] {
 
   return faces;
 }
+
+/**
+ * Fixed faces for when random ones have too few unique attributes.
+ * The first 8 all have a different hair style, and there are no accessories.
+ */
+export function generateFallbackFaces(count: number): FaceData[] {
+  return shuffle(NAMES).slice(0, count).map((name, i) => ({
+    id: `face-${i}`,
+    name,
+    headShape: HEAD_SHAPES[i % HEAD_SHAPES.length],
+    skinTone: SKIN_TONES[i % SKIN_TONES.length],
+    hairStyle: HAIR_STYLES[i % HAIR_STYLES.length],
+    hairColor: HAIR_COLORS[i % HAIR_COLORS.length],
+    eyeStyle: EYE_STYLES[i % EYE_STYLES.length],
+    accessory: 'none',
+  }));
+}

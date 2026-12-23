@@ -151,7 +151,7 @@ export function ObservationChamber({ difficulty, onComplete, onQuit }: Challenge
         <div className="challenge-zone text-center text-sm text-gray-400 max-w-md leading-relaxed mb-4">
           Memorize the objects. Then you'll answer questions about what you saw.
           <br /><br />
-          <span className="text-pixel-gold font-pixel text-pixel-xs">{config.objectCount} objects — {config.viewingTime}s — {config.questionCount} questions</span>
+          <span className="text-pixel-gold font-pixel text-pixel-xs">{config.viewingTime}s — {config.questionCount} questions</span>
         </div>
         <div className="flex gap-3">
           <PixelButton variant="secondary" onClick={onQuit}>Cancel</PixelButton>
@@ -185,6 +185,7 @@ export function ObservationChamber({ difficulty, onComplete, onQuit }: Challenge
       <div className="p-6">
         {scene && <SceneCanvas scene={scene} visible={false} />}
         <QuestionPanel
+          key={questions[currentQIndex].id}
           question={questions[currentQIndex]}
           questionNumber={currentQIndex + 1}
           totalQuestions={questions.length}

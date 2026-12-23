@@ -14,6 +14,11 @@ interface QuestionPanelProps {
 export function QuestionPanel({ question, questionNumber, totalQuestions, onAnswer, feedback }: QuestionPanelProps) {
   const [numberValue, setNumberValue] = useState('');
 
+  const submitNumber = () => {
+    // Normalize input like "05", which would not match the correct answer "5"
+    if (numberValue && !feedback) onAnswer(String(Number(numberValue)));
+  };
+
   return (
     <div className="challenge-zone max-w-lg mx-auto p-6">
       {/* Progress */}
@@ -91,9 +96,7 @@ export function QuestionPanel({ question, questionNumber, totalQuestions, onAnsw
               value={numberValue}
               onChange={(e) => setNumberValue(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && numberValue && !feedback) {
-                  onAnswer(numberValue);
-                }
+                if (e.key === 'Enter') submitNumber();
               }}
               disabled={!!feedback}
               min={question.min}
@@ -110,7 +113,7 @@ export function QuestionPanel({ question, questionNumber, totalQuestions, onAnsw
           </div>
           {!feedback && (
             <button
-              onClick={() => numberValue && onAnswer(numberValue)}
+              onClick={submitNumber}
               disabled={!numberValue}
               className="px-6 py-2 bg-pixel-gold text-pixel-dark font-pixel text-pixel-sm rounded-lg hover:bg-pixel-gold/90 disabled:opacity-50"
             >

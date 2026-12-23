@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import type { HistoricalEvent } from './event-generator';
-import { formatEventDate, MONTH_NAMES } from './event-generator';
+import { formatEventDate, generateYearRange, MONTH_NAMES } from './event-generator';
 import type { DateKeeperDifficulty } from './difficulty-config';
 import { cn } from '../../utils/cn';
 
@@ -40,6 +40,7 @@ export function DateRecallInput({
 
   return (
     <DropdownInput
+      key={questionIndex}
       event={event}
       config={config}
       questionIndex={questionIndex}
@@ -120,11 +121,7 @@ function DropdownInput({
   const [selectedDay, setSelectedDay] = useState('');
   const [selectedYear, setSelectedYear] = useState('');
 
-  // Generate year range around the correct year
-  const yearStart = Math.max(1000, event.year - 20);
-  const yearEnd = Math.min(2030, event.year + 20);
-  const years: number[] = [];
-  for (let y = yearStart; y <= yearEnd; y++) years.push(y);
+  const [years] = useState(() => generateYearRange(event.year));
 
   const days: number[] = [];
   for (let d = 1; d <= 31; d++) days.push(d);

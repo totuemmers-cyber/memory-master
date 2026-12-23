@@ -1,13 +1,26 @@
 import type { Scene, SceneObject, Question, QuestionType, ObjectColor, Shape, Size } from './types';
 import type { DifficultyLevel } from './difficulty-config';
-import { COLOR_LABELS, SHAPE_LABELS, SIZE_LABELS, QUADRANT_LABELS, SCENE_WIDTH, SCENE_HEIGHT } from './types';
-import { shuffle } from '../../utils/random';
+import { ALL_COLORS, ALL_SHAPES, COLOR_LABELS, SHAPE_LABELS, SIZE_LABELS, QUADRANT_LABELS, SCENE_WIDTH, SCENE_HEIGHT } from './types';
+import { pickOne, shuffle } from '../../utils/random';
 import { generateNumericDistractors, generateColorDistractors } from './distractor-generator';
 
 interface QuestionCandidate {
   question: Question;
-  interestingness: number;
+  topics: string[]; // Questions sharing a topic could give each other away
 }
+
+// Harder types come up more often than easier ones
+const TYPE_WEIGHTS: Record<QuestionType, number> = {
+  totalCount: 1,
+  count: 2,
+  existence: 2,
+  size: 3,
+  color: 3,
+  position: 4,
+  relativePosition: 5,
+  combination: 5,
+};
+const MAX_PER_TYPE = 2;
 
 export function generateQuestions(scene: Scene, config: DifficultyLevel): Question[] {
   const pool: QuestionCandidate[] = [];
@@ -17,40 +30,45 @@ export function generateQuestions(scene: Scene, config: DifficultyLevel): Questi
     pool.push(...candidates);
   }
 
-  // Select questions: variety + interestingness
   return selectQuestions(pool, config.questionCount);
 }
 
 function selectQuestions(pool: QuestionCandidate[], count: number): Question[] {
-  if (pool.length <= count) return pool.map(c => c.question);
-
-  // Sort by interestingness descending
-  pool.sort((a, b) => b.interestingness - a.interestingness);
-
-  const selected: Question[] = [];
+  const selected: QuestionCandidate[] = [];
   const typeCounts = new Map<QuestionType, number>();
+  const usedTopics = new Set<string>();
 
-  for (const candidate of pool) {
-    if (selected.length >= count) break;
+  while (selected.length < count) {
+    const unused = pool.filter(c => !selected.includes(c));
+    const underLimit = unused.filter(c => (typeCounts.get(c.question.type) || 0) < MAX_PER_TYPE);
+    const independent = underLimit.filter(c => !c.topics.some(t => usedTopics.has(t)));
 
-    const typeCount = typeCounts.get(candidate.question.type) || 0;
-    if (typeCount >= 2) continue;
+    // Relax the rules only if the round could not be filled otherwise
+    const available = [independent, underLimit, unused].find(list => list.length > 0);
+    if (!available) break;
 
-    typeCounts.set(candidate.question.type, typeCount + 1);
-    selected.push(candidate.question);
+    const candidate = pickCandidate(available, typeCounts);
+    const type = candidate.question.type;
+    typeCounts.set(type, (typeCounts.get(type) || 0) + 1);
+    candidate.topics.forEach(t => usedTopics.add(t));
+    selected.push(candidate);
   }
 
-  // Fill remaining slots if needed
-  if (selected.length < count) {
-    for (const candidate of pool) {
-      if (selected.length >= count) break;
-      if (!selected.find(q => q.id === candidate.question.id)) {
-        selected.push(candidate.question);
-      }
-    }
-  }
+  return shuffle(selected.map(c => c.question));
+}
 
-  return shuffle(selected);
+function pickCandidate(available: QuestionCandidate[], typeCounts: Map<QuestionType, number>): QuestionCandidate {
+  // Type first (weighted, less likely if already used), so that types with many candidates have no advantage
+  const types = [...new Set(available.map(c => c.question.type))];
+  const weights = types.map(t => TYPE_WEIGHTS[t] / ((typeCounts.get(t) || 0) + 1));
+  let roll = Math.random() * weights.reduce((sum, w) => sum + w, 0);
+  const index = weights.findIndex(w => (roll -= w) < 0);
+  const type = types[Math.max(0, index)];
+  const ofType = available.filter(c => c.question.type === type);
+
+  // Then the answer, so that no answer (e.g. "Yes") is more likely than another
+  const answer = pickOne([...new Set(ofType.map(c => c.question.correctAnswer))]);
+  return pickOne(ofType.filter(c => c.question.correctAnswer === answer));
 }
 
 function generateCandidatesForType(type: QuestionType, scene: Scene, config: DifficultyLevel): QuestionCandidate[] {
@@ -80,9 +98,9 @@ function generateTotalCountQuestions(scene: Scene): QuestionCandidate[] {
       correctAnswer: String(count),
       answerFormat: 'numberInput',
       min: 1,
-      max: count + 5,
+      max: 30, // Independent of the count, otherwise the + button would reveal it
     },
-    interestingness: 3,
+    topics: [],
   }];
 }
 
@@ -109,7 +127,7 @@ function generateCountQuestions(scene: Scene): QuestionCandidate[] {
         answerFormat: 'multipleChoice',
         options,
       },
-      interestingness: count >= 2 ? 5 : 3,
+      topics: [`count-${color}`],
     });
   }
 
@@ -126,54 +144,50 @@ function generateCountQuestions(scene: Scene): QuestionCandidate[] {
         answerFormat: 'multipleChoice',
         options,
       },
-      interestingness: count >= 2 ? 5 : 3,
+      topics: [],
     });
   }
 
   return candidates;
 }
 
-function generateExistenceQuestions(scene: Scene, _config: DifficultyLevel): QuestionCandidate[] {
-  const candidates: QuestionCandidate[] = [];
+function generateExistenceQuestions(scene: Scene, config: DifficultyLevel): QuestionCandidate[] {
   const existingPairs = new Set(scene.objects.map(o => `${o.color}|${o.shape}`));
   const sceneColors = [...new Set(scene.objects.map(o => o.color))];
   const sceneShapes = [...new Set(scene.objects.map(o => o.shape))];
 
-  // Yes questions
-  for (const obj of scene.objects) {
-    candidates.push({
-      question: {
-        id: nextId(),
-        type: 'existence',
-        text: `Was there a ${COLOR_LABELS[obj.color].toLowerCase()} ${SHAPE_LABELS[obj.shape].toLowerCase()}?`,
-        correctAnswer: 'Yes',
-        answerFormat: 'yesNo',
-        options: ['Yes', 'No'],
-      },
-      interestingness: 4,
-    });
-  }
+  const createCandidates = (colors: ObjectColor[], shapes: Shape[], exists: boolean): QuestionCandidate[] =>
+    colors.flatMap(color => shapes
+      .filter(shape => existingPairs.has(`${color}|${shape}`) === exists)
+      .map(shape => ({
+        question: {
+          id: nextId(),
+          type: 'existence',
+          text: `Was there a ${COLOR_LABELS[color].toLowerCase()} ${SHAPE_LABELS[shape].toLowerCase()}?`,
+          correctAnswer: exists ? 'Yes' : 'No',
+          answerFormat: 'yesNo',
+          options: ['Yes', 'No'],
+        },
+        topics: [
+          `colors-${shape}`,
+          ...scene.objects.filter(o => o.color === color && o.shape === shape).map(o => o.id),
+        ],
+      })));
+
+  const yesCandidates = createCandidates(sceneColors, sceneShapes, true);
 
   // No questions (color exists, shape exists, but not together)
-  for (const color of sceneColors) {
-    for (const shape of sceneShapes) {
-      if (!existingPairs.has(`${color}|${shape}`)) {
-        candidates.push({
-          question: {
-            id: nextId(),
-            type: 'existence',
-            text: `Was there a ${COLOR_LABELS[color].toLowerCase()} ${SHAPE_LABELS[shape].toLowerCase()}?`,
-            correctAnswer: 'No',
-            answerFormat: 'yesNo',
-            options: ['Yes', 'No'],
-          },
-          interestingness: 6, // Trickier because both attributes were present
-        });
-      }
-    }
+  let noCandidates = createCandidates(sceneColors, sceneShapes, false);
+  if (noCandidates.length === 0) {
+    // Every pair was in the scene: use colors and shapes that were not
+    noCandidates = createCandidates(
+      ALL_COLORS.slice(0, config.colorsAvailable),
+      ALL_SHAPES.slice(0, config.shapesAvailable),
+      false
+    );
   }
 
-  return candidates;
+  return [...yesCandidates, ...noCandidates];
 }
 
 function generateColorQuestions(scene: Scene): QuestionCandidate[] {
@@ -203,7 +217,7 @@ function generateColorQuestions(scene: Scene): QuestionCandidate[] {
         answerFormat: 'multipleChoice',
         options,
       },
-      interestingness: 6,
+      topics: [obj.id, `colors-${obj.shape}`],
     });
   }
 
@@ -235,7 +249,7 @@ function generateSizeQuestions(scene: Scene): QuestionCandidate[] {
         answerFormat: 'multipleChoice',
         options,
       },
-      interestingness: 5,
+      topics: [obj.id],
     });
   }
 
@@ -272,7 +286,7 @@ function generatePositionQuestions(scene: Scene): QuestionCandidate[] {
         answerFormat: 'quadrantSelect',
         options,
       },
-      interestingness: 7,
+      topics: [obj.id],
     });
   }
 
@@ -291,9 +305,10 @@ function generateRelativePositionQuestions(scene: Scene): QuestionCandidate[] {
     colorShapeCounts.set(key, arr);
   }
 
-  const uniqueObjects = [...colorShapeCounts.entries()]
-    .filter(([, objs]) => objs.length === 1)
-    .map(([, objs]) => objs[0]);
+  // Shuffled, because the scene lists the largest objects first
+  const uniqueObjects = shuffle([...colorShapeCounts.values()]
+    .filter(objs => objs.length === 1)
+    .map(objs => objs[0]));
 
   for (let i = 0; i < uniqueObjects.length; i++) {
     for (let j = i + 1; j < uniqueObjects.length; j++) {
@@ -304,11 +319,13 @@ function generateRelativePositionQuestions(scene: Scene): QuestionCandidate[] {
 
       if (Math.max(dx, dy) < 80) continue; // Too close
 
+      // Ask for the opposite direction in half of the cases
+      const isTrue = Math.random() < 0.5;
       let direction: string;
       if (dx > dy) {
-        direction = a.x < b.x ? 'to the left of' : 'to the right of';
+        direction = (a.x < b.x) === isTrue ? 'to the left of' : 'to the right of';
       } else {
-        direction = a.y < b.y ? 'above' : 'below';
+        direction = (a.y < b.y) === isTrue ? 'above' : 'below';
       }
 
       const nameA = `${COLOR_LABELS[a.color].toLowerCase()} ${SHAPE_LABELS[a.shape].toLowerCase()}`;
@@ -319,11 +336,11 @@ function generateRelativePositionQuestions(scene: Scene): QuestionCandidate[] {
           id: nextId(),
           type: 'relativePosition',
           text: `Was the ${nameA} ${direction} the ${nameB}?`,
-          correctAnswer: 'Yes',
+          correctAnswer: isTrue ? 'Yes' : 'No',
           answerFormat: 'yesNo',
           options: ['Yes', 'No'],
         },
-        interestingness: 7,
+        topics: [a.id, b.id],
       });
     }
   }
@@ -339,7 +356,6 @@ function generateCombinationQuestions(scene: Scene): QuestionCandidate[] {
   for (const size of sizes) {
     for (const color of sceneColors) {
       const count = scene.objects.filter(o => o.size === size && o.color === color).length;
-      if (count === 0 && Math.random() > 0.3) continue; // Include some zero-answer questions
 
       candidates.push({
         question: {
@@ -351,7 +367,7 @@ function generateCombinationQuestions(scene: Scene): QuestionCandidate[] {
           min: 0,
           max: Math.min(scene.objects.length, 10),
         },
-        interestingness: count > 0 ? 6 : 4,
+        topics: [`count-${color}`],
       });
     }
   }

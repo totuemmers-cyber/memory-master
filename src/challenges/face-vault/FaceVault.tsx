@@ -2,8 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import type { ChallengeProps } from '../../types';
 import type { FaceData, FaceQuestion, AnsweredFaceQuestion, FaceVaultPhase } from './types';
 import { getDifficultyConfig } from './difficulty-config';
-import { generateFaces } from './face-generator';
-import { generateNameQuestions, generateAttributeQuestions } from './question-generator';
+import { generateRound } from './question-generator';
 import { calculateScore } from '../../engine/scoring';
 import { getScoreLabel } from '../../engine/scoring';
 import { calculateNewDifficulty } from '../../engine/adaptive-difficulty';
@@ -55,13 +54,10 @@ export function FaceVault({ difficulty, onComplete, onQuit }: ChallengeProps) {
   }, [phase, viewTimer]);
 
   const startRound = useCallback(() => {
-    const newFaces = generateFaces(config.faceCount);
-    const nameQs = generateNameQuestions(newFaces);
-    const attrQs = generateAttributeQuestions(newFaces, config.extraQuestions);
-    const allQuestions = [...nameQs, ...attrQs];
+    const round = generateRound(config.faceCount, config.extraQuestions);
 
-    setFaces(newFaces);
-    setQuestions(allQuestions);
+    setFaces(round.faces);
+    setQuestions(round.questions);
     setAnswered([]);
     setFeedback(null);
     setCurrentQIndex(0);

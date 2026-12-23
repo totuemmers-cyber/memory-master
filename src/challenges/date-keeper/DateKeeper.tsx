@@ -73,7 +73,7 @@ export function DateKeeper({ difficulty, onComplete, onQuit }: ChallengeProps) {
     if (config.recallFormat === 'multipleChoice') {
       const allOptions = picked.map((ev) => {
         const correct = formatEventDate(ev, config.dateFormat);
-        const distractors = generateDistractorDates(ev, config.dateFormat, 3);
+        const distractors = generateDistractorDates(ev, config.dateFormat);
         return shuffleArray([correct, ...distractors]);
       });
       setMcOptionsMap(allOptions);

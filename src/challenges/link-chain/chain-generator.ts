@@ -13,7 +13,7 @@ const WORDS = [
   'arrow', 'basket', 'cloud', 'dolphin', 'emerald', 'falcon', 'glacier', 'horizon',
   'insect', 'jasmine', 'kite', 'lighthouse', 'magnet', 'nest', 'orbit', 'puzzle',
   'ruby', 'statue', 'tiger', 'uniform', 'volcano', 'walnut', 'compass', 'desert',
-  'fossil', 'gravel', 'honey', 'iron', 'jungle', 'knot', 'lily', 'medal',
+  'fossil', 'gravel', 'honey', 'iron', 'juice', 'knot', 'lily', 'medal',
   'novel', 'onion', 'parrot', 'quartz', 'raven', 'spider', 'torch', 'velvet',
 ];
 
