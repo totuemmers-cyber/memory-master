@@ -71,7 +71,8 @@ function MultipleChoiceInput({
       </div>
 
       <h3 className="text-lg font-medium text-white mb-8 text-center leading-relaxed">
-        When did <span className="text-pixel-gold">{event.name}</span> happen?
+        When was this?
+        <span className="block text-pixel-gold">{event.name}</span>
       </h3>
 
       <div className="flex flex-col gap-3">
@@ -159,7 +160,8 @@ function DropdownInput({
       </div>
 
       <h3 className="text-lg font-medium text-white mb-8 text-center leading-relaxed">
-        When did <span className="text-pixel-gold">{event.name}</span> happen?
+        When was this?
+        <span className="block text-pixel-gold">{event.name}</span>
       </h3>
 
       <div className="flex flex-wrap items-center justify-center gap-3 mb-6">

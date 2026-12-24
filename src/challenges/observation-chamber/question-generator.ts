@@ -2,6 +2,7 @@ import type { Scene, SceneObject, Question, QuestionType, ObjectColor, Shape, Si
 import type { DifficultyLevel } from './difficulty-config';
 import { ALL_COLORS, ALL_SHAPES, COLOR_LABELS, SHAPE_LABELS, SIZE_LABELS, QUADRANT_LABELS, SCENE_WIDTH, SCENE_HEIGHT } from './types';
 import { pickOne, shuffle } from '../../utils/random';
+import { withArticle } from '../../utils/text';
 import { generateNumericDistractors, generateColorDistractors } from './distractor-generator';
 
 interface QuestionCandidate {
@@ -163,7 +164,7 @@ function generateExistenceQuestions(scene: Scene, config: DifficultyLevel): Ques
         question: {
           id: nextId(),
           type: 'existence',
-          text: `Was there a ${COLOR_LABELS[color].toLowerCase()} ${SHAPE_LABELS[shape].toLowerCase()}?`,
+          text: `Was there ${withArticle(COLOR_LABELS[color].toLowerCase())} ${SHAPE_LABELS[shape].toLowerCase()}?`,
           correctAnswer: exists ? 'Yes' : 'No',
           answerFormat: 'yesNo',
           options: ['Yes', 'No'],

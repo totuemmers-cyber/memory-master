@@ -1,4 +1,5 @@
 import { shuffle } from '../../utils/random';
+import { countOf, plural, withArticle } from '../../utils/text';
 
 export interface StoryQuestion {
   sentence: number; // index of the last sentence needed to answer
@@ -18,18 +19,18 @@ export interface FilledStory {
 const NAMES = ['Alice', 'Bob', 'Charlie', 'Diana', 'Ethan', 'Fiona', 'George', 'Hannah', 'Ivan', 'Julia', 'Kevin', 'Laura', 'Marcus', 'Nina', 'Oscar', 'Priya'];
 const COLORS = ['red', 'blue', 'green', 'yellow', 'orange', 'purple', 'white', 'black', 'pink', 'brown'];
 const PLACES = ['park', 'beach', 'museum', 'library', 'cafe', 'market', 'station', 'bakery'];
-const FOODS = ['pizza', 'pasta', 'salad', 'soup', 'sandwich', 'sushi', 'tacos', 'curry', 'steak', 'risotto'];
+const FOODS = ['pizza', 'pasta', 'salad', 'soup', 'sandwiches', 'sushi', 'tacos', 'curry', 'steak', 'risotto'];
 const DRINKS = ['coffee', 'tea', 'juice', 'lemonade', 'water', 'milk', 'cocoa', 'soda'];
 const ANIMALS = ['dog', 'cat', 'parrot', 'rabbit', 'hamster', 'turtle', 'goldfish', 'lizard'];
 const ITEMS = ['book', 'hat', 'scarf', 'umbrella', 'backpack', 'phone', 'camera', 'notebook'];
-const SPORTS = ['soccer', 'tennis', 'swimming', 'cycling', 'basketball', 'running', 'volleyball', 'badminton'];
+const SPORTS = ['soccer', 'tennis', 'hockey', 'handball', 'basketball', 'baseball', 'volleyball', 'badminton'];
 const CITIES = ['London', 'Paris', 'Tokyo', 'Berlin', 'Rome', 'Sydney', 'Toronto', 'Madrid'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const SUBJECTS = ['math', 'history', 'chemistry', 'English', 'art', 'music', 'geography', 'biology'];
 const VEHICLES = ['car', 'bus', 'train', 'bicycle', 'boat', 'plane', 'scooter', 'tram'];
 const CAKE_FLAVORS = ['chocolate', 'vanilla', 'strawberry', 'lemon', 'carrot', 'red velvet', 'coconut', 'banana'];
-const GAMES = ['charades', 'trivia', 'karaoke', 'board games', 'musical chairs', 'hide and seek'];
+const GAMES = ['charades', 'trivia', 'bingo', 'board games', 'musical chairs', 'hide and seek'];
 const GENRES = ['mystery', 'sci-fi', 'romance', 'thriller', 'fantasy', 'biography', 'comedy', 'horror'];
 const TREES = ['oak', 'maple', 'pine', 'birch', 'cherry', 'willow', 'elm', 'cedar'];
 const FLOWERS = ['rose', 'tulip', 'daisy', 'sunflower', 'lily', 'orchid', 'violet', 'iris'];
@@ -41,7 +42,7 @@ const BOOKS = ['The Lost Island', 'Midnight Train', 'Paper Wings', 'Glass River'
 const FURNITURE = ['sofa', 'desk', 'bookshelf', 'dresser', 'table', 'wardrobe', 'armchair', 'bed frame'];
 const BANDS = ['The Echoes', 'Starfall', 'Neon Pulse', 'Silver Arrow', 'Midnight Sun', 'Crystal Wave', 'Iron Bloom', 'Velvet Storm'];
 const SPICES = ['cinnamon', 'paprika', 'cumin', 'oregano', 'thyme', 'basil', 'turmeric', 'rosemary'];
-const VEGETABLES = ['tomatoes', 'onions', 'peppers', 'mushrooms', 'carrots', 'zucchini', 'broccoli', 'spinach'];
+const VEGETABLES = ['tomatoes', 'onions', 'peppers', 'mushrooms', 'carrots', 'zucchini', 'potatoes', 'cucumbers'];
 const RESTAURANTS = ['Golden Fork', 'The Olive', 'Blue Moon', 'Pepper & Salt', 'Sunrise Kitchen', 'The Red Plate', 'Oak & Vine', 'Cloud Nine'];
 const TEAM_NAMES = ['Eagles', 'Lions', 'Wolves', 'Bears', 'Hawks', 'Panthers', 'Tigers', 'Falcons'];
 const PET_NAMES = ['Max', 'Bella', 'Rocky', 'Luna', 'Buddy', 'Coco', 'Daisy', 'Rex'];
@@ -100,17 +101,17 @@ const TEMPLATES: TemplateBuilder[] = [
     return {
       sentences: [
         `On ${day}, ${name} went to the ${store} to do some shopping.`,
-        `They bought ${count1} ${item1}s and ${count2} packs of ${pick(FOODS)}.`,
-        `${name} also found a ${color} ${item2} on sale.`,
+        `They bought ${count1} ${plural(item1)} and ${countOf(count2, 'pack')} of ${pick(FOODS)}.`,
+        `${name} also found ${withArticle(color)} ${item2} on sale.`,
         `The total bill came to $${bill}.`,
-        `On the way home, ${name} stopped for a ${drink}.`,
+        `On the way home, ${name} stopped for some ${drink}.`,
         `${friend} called to ask if ${name} could pick up some ${pick(SNACKS)}.`,
-        `${name} paid with a ${pick(['credit card', 'debit card', 'cash', 'phone app'])}.`,
-        `The store was having a ${num(10, 50)}% off sale that week.`,
+        `${name} paid with ${pick(['a credit card', 'a debit card', 'cash', 'a phone app'])}.`,
+        `Everything was ${num(10, 50)}% off that week.`,
       ],
       questions: [
         mc(0, `Who went shopping?`, name, NAMES),
-        numMc(1, `How many ${item1}s were bought?`, count1, 1, 10),
+        numMc(1, `How many ${plural(item1)} were bought?`, count1, 1, 10),
         mc(2, `What color was the ${item2}?`, color, COLORS),
         mc(0, `What day did they go shopping?`, day, DAYS),
         mc(0, `Where did ${name} go shopping?`, store, PLACES),
@@ -132,10 +133,10 @@ const TEMPLATES: TemplateBuilder[] = [
         `${name} decided to cook ${dish} for ${guests} guests.`,
         `The recipe needed ${count1} ${veg} and some fresh ${spice}.`,
         `${name} preheated the oven to ${temp} degrees.`,
-        `${name} chopped everything on a ${color} cutting board.`,
+        `${name} chopped everything on ${withArticle(color)} cutting board.`,
         `The dish took about ${minutes} minutes to prepare.`,
         `${friend} arrived early and helped set the table.`,
-        `Everyone said it was the best ${dish} they had ever tasted.`,
+        `Everyone loved the ${dish} and asked for more.`,
         `${name} saved ${num(2, 4)} portions of leftovers in the fridge.`,
       ],
       questions: [
@@ -162,7 +163,7 @@ const TEMPLATES: TemplateBuilder[] = [
         `They took the ${vehicle} to get there.`,
         `The trip lasted ${days} days at the ${hotel}.`,
         `${name} visited the famous ${landmark} and took many photos.`,
-        `${name} bought a ${color} ${item} as a souvenir.`,
+        `${name} bought ${withArticle(color)} ${item} as a souvenir.`,
         `The weather was ${pick(WEATHER)} the entire trip.`,
         `One evening, ${name} tried the local ${pick(FOODS)} at a small cafe.`,
         `${name} met a traveler named ${pickExcept(NAMES, name)} at the hotel.`,
@@ -190,10 +191,10 @@ const TEMPLATES: TemplateBuilder[] = [
       sentences: [
         `${name} celebrated their ${ordinal(age)} birthday at the ${place}.`,
         `There were ${guests} guests at the party.`,
-        `${friend} brought a ${pick(COLORS)} ${gift} as a present.`,
-        `The birthday cake was ${cake} flavored with ${age} candles.`,
+        `${friend} brought ${withArticle(pick(COLORS))} ${gift} as a present.`,
+        `The birthday cake was ${cake} flavored and had ${age} candles.`,
         `They played ${game} and everyone had a great time.`,
-        `${name} wore a ${hatColor} party hat the whole evening.`,
+        `${name} wore ${withArticle(hatColor)} party hat the whole evening.`,
         `The party lasted ${hours} hours.`,
         `Everyone drank ${pick(DRINKS)} and ate ${pick(SNACKS)}.`,
       ],
@@ -223,9 +224,9 @@ const TEMPLATES: TemplateBuilder[] = [
         `${name} scored a grade of ${grade} with ${students} students in the class.`,
         `During lunch, ${name} sat with ${friend} and had ${food}.`,
         `After lunch, ${name} had ${subject2} in room ${roomNum}.`,
-        `${name} borrowed a ${pick(COLORS)} ${pick(ITEMS)} from the library.`,
+        `${name} borrowed ${withArticle(pick(COLORS))} ${pick(ITEMS)} from the library.`,
         `The school day ended at ${num(2, 4)} PM.`,
-        `That evening, ${name} had ${num(1, 4)} hours of homework.`,
+        `That evening, ${name} had ${countOf(num(1, 4), 'hour')} of homework.`,
       ],
       questions: [
         mc(1, `What subject had the surprise quiz?`, subject, SUBJECTS),
@@ -252,8 +253,8 @@ const TEMPLATES: TemplateBuilder[] = [
         `The ${team} played against the ${team2}.`,
         `The final score was ${score1} to ${score2} in favor of the ${team}.`,
         `${name} sat with ${friend} in section ${num(1, 30)}.`,
-        `They bought ${hotdogs} hot dogs and ${num(1, 3)} sodas.`,
-        `${name} wore a ${color} jersey to support the team.`,
+        `They bought ${countOf(hotdogs, 'hot dog')} and ${countOf(num(1, 3), 'soda')}.`,
+        `${name} wore ${withArticle(color)} jersey to support the team.`,
         `The crowd was about ${num(5, 50)} thousand people.`,
         `After the game, ${name} got a player's autograph.`,
       ],
@@ -283,8 +284,8 @@ const TEMPLATES: TemplateBuilder[] = [
         `A ${animal} appeared near the ${tree} tree and watched for a while.`,
         `The weather was ${weather} with a gentle breeze.`,
         `${friend} stopped by and helped prune the hedges.`,
-        `They found ${count2} ${insect}s hiding under a rock.`,
-        `${name} watered everything with a ${pick(COLORS)} watering can.`,
+        `They found ${count2} ${plural(insect)} hiding under a rock.`,
+        `${name} watered everything with ${withArticle(pick(COLORS))} watering can.`,
         `By the end, ${name} had filled ${num(2, 6)} bags with garden waste.`,
       ],
       questions: [
@@ -295,7 +296,7 @@ const TEMPLATES: TemplateBuilder[] = [
         mc(1, `What color was the flower bed?`, color, COLORS),
         mc(3, `What was the weather like?`, weather, ['sunny', 'cloudy', 'foggy', 'chilly', 'humid']),
         mc(4, `Who helped ${name}?`, friend, NAMES),
-        numMc(5, `How many ${insect}s did they find?`, count2, 1, 10),
+        numMc(5, `How many ${plural(insect)} did they find?`, count2, 1, 10),
       ],
     };
   },
@@ -342,10 +343,10 @@ const TEMPLATES: TemplateBuilder[] = [
       sentences: [
         `${name} visited the ${museum} Museum on ${pick(DAYS)}.`,
         `The ticket cost $${price} and included all exhibits.`,
-        `The first exhibit was a ${color} painting by ${artist}.`,
+        `The first exhibit was ${withArticle(color)} painting by ${artist}.`,
         `In the ancient hall, there was a collection of ${count2} ${artifact}.`,
         `${name} spent ${num(10, 40)} minutes in the sculpture room.`,
-        `${name} bought a ${item} from the gift shop.`,
+        `${name} bought ${withArticle(item)} from the gift shop.`,
         `${friend} worked there as a guide and showed ${name} around.`,
         `${name} visited ${rooms} rooms in total before closing time.`,
       ],
@@ -371,13 +372,13 @@ const TEMPLATES: TemplateBuilder[] = [
     const treats = num(3, 10);
     return {
       sentences: [
-        `${name} had a ${color} ${pet} named ${petName}.`,
-        `${petName} was ${age} years old and weighed ${weight} pounds.`,
+        `${name} had ${withArticle(color)} ${pet} named ${petName}.`,
+        `${petName} was ${countOf(age, 'year')} old and weighed ${weight} pounds.`,
         `Every morning, ${name} took ${petName} to the ${pick(PLACES)}.`,
         `At the vet, Dr. ${vet} said ${petName} was very healthy.`,
         `${petName} learned to ${trick} after lots of practice.`,
         `${friend} came to visit and brought ${treats} treats.`,
-        `${petName}'s favorite toy was a ${pick(COLORS)} ball.`,
+        `${petName}'s favorite toy was ${withArticle(pick(COLORS))} ball.`,
         `${name} fed ${petName} ${pick(['chicken', 'fish', 'carrots', 'special kibble', 'rice'])} every day.`,
       ],
       questions: [
@@ -405,8 +406,8 @@ const TEMPLATES: TemplateBuilder[] = [
         `${name} went to the library on ${pick(DAYS)} to find a new book.`,
         `The librarian, ${librarian}, recommended a ${genre} book called "${book}".`,
         `It was written by ${author} and had ${pages} pages.`,
-        `${name} also picked up ${num(1, 4)} magazines from the ${color} shelf.`,
-        `${friend} was there studying for a ${pick(SUBJECTS)} exam.`,
+        `${name} also picked up ${countOf(num(1, 4), 'magazine')} from the ${color} shelf.`,
+        `${friend} was there studying for ${withArticle(pick(SUBJECTS))} exam.`,
         `The book was due back in ${dueDays} days.`,
         `${name} checked out ${booksChecked} books total.`,
         `Before leaving, ${name} sat in the reading corner for ${num(15, 45)} minutes.`,
@@ -434,8 +435,8 @@ const TEMPLATES: TemplateBuilder[] = [
       sentences: [
         `${name} went to see ${band} perform at the ${venue} on ${pick(DAYS)}.`,
         `The ticket cost $${price} for a seat in row ${num(1, 30)}.`,
-        `The band played ${songs} songs and did ${encores} encore(s).`,
-        `${name} bought a ${color} ${merch} from the merchandise stand.`,
+        `The band played ${songs} songs and did ${countOf(encores, 'encore')}.`,
+        `${name} bought ${withArticle(color)} ${merch} from the merchandise stand.`,
         `${friend} came along and they shared a bag of ${food}.`,
         `The opening act played for about ${num(20, 40)} minutes.`,
         `${name} took ${num(3, 15)} videos before the phone battery ran low.`,
@@ -465,12 +466,12 @@ const TEMPLATES: TemplateBuilder[] = [
       sentences: [
         `${name} moved from ${oldCity} to ${newCity} on ${pick(DAYS)}.`,
         `The new apartment had ${rooms} rooms on the ${ordinal(num(1, 8))} floor.`,
-        `${name} packed ${boxes} boxes into a ${color} moving truck.`,
+        `${name} packed ${boxes} boxes into ${withArticle(color)} moving truck.`,
         `${friend} and ${helper} came to help carry the heavy ${furniture}.`,
         `The drive took ${num(2, 8)} hours.`,
         `${name} ordered ${pizzas} pizzas when they arrived.`,
         `The first thing unpacked was the ${pick(ITEMS)} for the ${pick(ROOMS)}.`,
-        `The new neighbor, ${neighbor}, brought over a ${pick(['cake', 'pie', 'flowers', 'wine', 'fruit basket'])} as a welcome gift.`,
+        `The new neighbor, ${neighbor}, brought over ${pick(['a cake', 'a pie', 'flowers', 'some wine', 'a fruit basket'])} as a welcome gift.`,
       ],
       questions: [
         mc(0, `Where did ${name} move from?`, oldCity, CITIES),
@@ -495,12 +496,12 @@ const TEMPLATES: TemplateBuilder[] = [
       sentences: [
         `${name} had dinner at ${restaurant} on ${pick(DAYS)} evening.`,
         `The restaurant had ${stars} stars on the review site.`,
-        `${name} ordered ${dish} as the main course and a ${drink} to drink.`,
+        `${name} ordered ${dish} as the main course and ${drink} to drink.`,
         `The waiter, ${waiter}, recommended the ${dessert} for dessert.`,
         `${friend} joined for dinner and ordered the daily special.`,
         `The total bill came to $${bill}.`,
         `They sat at table number ${tableNum} near the window.`,
-        `${name} left a $${num(3, 15)} tip for the excellent service.`,
+        `${name} left a tip of $${num(3, 15)} for the excellent service.`,
       ],
       questions: [
         mc(0, `What restaurant did ${name} go to?`, restaurant, RESTAURANTS),
@@ -529,7 +530,7 @@ const TEMPLATES: TemplateBuilder[] = [
         `At noon, ${name} made a cup of ${drink} and ate some ${snack}.`,
         `Then ${name} watched the movie "${movie}" for a couple of hours.`,
         `${friend} called and they talked for ${minutes} minutes.`,
-        `${name} worked on a ${color} jigsaw puzzle with ${pieces} pieces.`,
+        `${name} worked on ${withArticle(color)} jigsaw puzzle with ${pieces} pieces.`,
         `For dinner, ${name} ordered ${pick(FOODS)} from a delivery app.`,
         `The rain finally stopped around ${num(6, 9)} PM.`,
       ],
@@ -556,13 +557,13 @@ const TEMPLATES: TemplateBuilder[] = [
     return {
       sentences: [
         `${name} went camping at ${park} with ${friend} on ${day}.`,
-        `They set up a ${color} tent near the lake.`,
+        `They set up ${withArticle(color)} tent near the lake.`,
         `${name} caught ${fish} fish that afternoon.`,
         `That night, they spotted ${stars} shooting stars in the sky.`,
-        `A ${animal} wandered into the camp and stole a bag of ${snack}.`,
+        `During the night, ${withArticle(animal)} wandered into the camp and stole a bag of ${snack}.`,
         `The temperature dropped to ${temp} degrees overnight.`,
         `They hiked ${miles} miles to a waterfall the next morning.`,
-        `${name} found a ${pick(['feather', 'smooth stone', 'pinecone', 'fossil', 'arrowhead'])} on the trail.`,
+        `${name} found ${withArticle(pick(['feather', 'smooth stone', 'pinecone', 'fossil', 'arrowhead']))} on the trail.`,
       ],
       questions: [
         mc(0, `Where did ${name} go camping?`, park, ['Pine Ridge', 'Blue Lake', 'Eagle Point', 'Bear Creek', 'Silver Falls', 'Sunset Valley']),

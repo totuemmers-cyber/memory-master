@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { countOf } from '../../utils/text';
 import { useGameStore } from '../../state/game-store';
 import { selectStreakDays } from '../../state/selectors';
 import { cn } from '../../utils/cn';
@@ -23,7 +24,7 @@ export function StreakCalendar() {
               {week.map((day) => (
                 <div
                   key={day.date}
-                  title={`${day.date}: ${day.sessionsCount} Sessions${day.completed ? ' (Daily complete)' : ''}`}
+                  title={`${day.date}: ${countOf(day.sessionsCount, 'Session')}${day.completed ? ' (Daily complete)' : ''}`}
                   className={cn(
                     'w-3 h-3 rounded-sm transition-colors',
                     day.sessionsCount === 0

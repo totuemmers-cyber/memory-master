@@ -2,6 +2,7 @@ import { useState, useCallback, useRef } from 'react';
 import type { ChallengeProps, LevelUpdate } from '../../types';
 import { getDifficultyConfig } from './difficulty-config';
 import { generateChain, scoreChain } from './chain-generator';
+import { countOf } from '../../utils/text';
 import { CountdownOverlay } from '../../challenges/observation-chamber/CountdownOverlay';
 import { TimerBar } from '../../challenges/observation-chamber/TimerBar';
 import { LevelChangeBanner } from '../../components/challenge/LevelChangeBanner';
@@ -87,7 +88,7 @@ export function LinkChain({ difficulty, onComplete, onPlayAgain, onQuit }: Chall
         <div className="challenge-zone text-center text-sm text-gray-400 max-w-md leading-relaxed mb-4">
           Memorize the chain of words in order, then rebuild it from memory.
           <br /><br />
-          <span className="text-pixel-gold font-pixel text-pixel-xs">{config.wordCount} words — {config.viewingTime}s{config.distractorCount > 0 ? ` — ${config.distractorCount} distractors` : ''}</span>
+          <span className="text-pixel-gold font-pixel text-pixel-xs">{config.wordCount} words — {config.viewingTime}s{config.distractorCount > 0 ? ` — ${countOf(config.distractorCount, 'distractor')}` : ''}</span>
         </div>
         <div className="flex gap-3">
           <PixelButton variant="secondary" onClick={onQuit}>Cancel</PixelButton>

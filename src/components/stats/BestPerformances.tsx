@@ -1,6 +1,7 @@
 import { useGameStore } from '../../state/game-store';
 import { challengeRegistry } from '../../engine/challenge-registry';
 import { cn } from '../../utils/cn';
+import { countOf } from '../../utils/text';
 
 export function BestPerformances() {
   const history = useGameStore(s => s.history);
@@ -28,7 +29,7 @@ export function BestPerformances() {
                   <span className="text-xl">{module?.icon || '?'}</span>
                   <div>
                     <div className="text-white text-pixel-sm">{module?.nameDE || challengeId}</div>
-                    <div className="text-pixel-muted text-pixel-xs mt-1">{stats.totalSessions} Sessions</div>
+                    <div className="text-pixel-muted text-pixel-xs mt-1">{countOf(stats.totalSessions, 'Session')}</div>
                   </div>
                 </div>
                 <div className="text-right">
