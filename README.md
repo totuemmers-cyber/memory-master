@@ -55,7 +55,7 @@ src/
   components/     React components (dashboard, stats, settings, UI library)
   engine/         Core logic (difficulty, achievements, scoring, daily picker)
   state/          Zustand store + persistence utilities
-  data/           Static data (achievements, titles, word banks, events)
+  data/           Static data (achievements, titles)
   types/          TypeScript definitions
   hooks/          useTimer, useSound
   sound/          Web Audio synthesizer
