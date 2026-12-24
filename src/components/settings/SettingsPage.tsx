@@ -1,8 +1,14 @@
 import { useRef } from 'react';
 import { useGameStore } from '../../state/game-store';
 import { exportGameState, importGameState, downloadAsFile } from '../../state/persistence';
+import type { GameState } from '../../types';
 import { PixelButton } from '../ui/PixelButton';
 import { PixelCard } from '../ui/PixelCard';
+
+function describeProgress({ profile, achievements }: GameState): string {
+  const unlocked = achievements.filter(a => a.unlocked).length;
+  return `sessions: ${profile.totalSessions}, achievements: ${unlocked}`;
+}
 
 export function SettingsPage() {
   const soundEnabled = useGameStore(s => s.settings.soundEnabled);
@@ -21,21 +27,24 @@ export function SettingsPage() {
     downloadAsFile(json, `memory-master-backup-${date}.json`);
   };
 
-  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const json = ev.target?.result as string;
-      const result = importGameState(json);
-      if (result.success && result.state) {
-        importState(result.state);
-        alert('Data imported successfully!');
-      } else {
-        alert('Import error: ' + (result.error || 'Unknown'));
-      }
-    };
-    reader.readAsText(file);
+    const json = await file.text().catch(() => '');
+    input.value = ''; // so the same file can be picked again
+
+    const result = importGameState(json);
+    if (!result.success) {
+      alert(`${result.error}\n\nYour progress was not changed.`);
+      return;
+    }
+    const question = 'Replace your progress with this file? This cannot be undone!\n\n' +
+      `Now: ${describeProgress(getState())}\nFile: ${describeProgress(result.state)}`;
+    if (confirm(question)) {
+      importState(result.state);
+      alert('Data imported successfully!');
+    }
   };
 
   const handleReset = () => {

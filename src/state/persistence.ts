@@ -1,4 +1,5 @@
 import type { GameState } from '../types';
+import { checkSave, type SaveCheck } from './save-check';
 
 let idCounter = 0;
 export function v4Id(): string {
@@ -22,14 +23,12 @@ export function downloadAsFile(data: string, filename: string): void {
   URL.revokeObjectURL(url);
 }
 
-export function importGameState(json: string): { success: boolean; state?: GameState; error?: string } {
+export function importGameState(json: string): SaveCheck {
+  let save: unknown;
   try {
-    const parsed = JSON.parse(json);
-    if (!parsed.version || !parsed.profile || !Array.isArray(parsed.history)) {
-      return { success: false, error: 'Invalid save file format' };
-    }
-    return { success: true, state: parsed as GameState };
+    save = JSON.parse(json);
   } catch {
-    return { success: false, error: 'Invalid JSON' };
+    return { success: false, error: 'This file is damaged or not a save file.' };
   }
+  return checkSave(save);
 }

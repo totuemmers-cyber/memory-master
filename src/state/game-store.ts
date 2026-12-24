@@ -1,43 +1,14 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import type { GameState, PlayerProfile, DailyState, SessionRecord, UserSettings } from '../types';
+import type { GameState, DailyState, SessionRecord } from '../types';
 import type { ChallengeCategory, ChallengeResult, LevelUpdate } from '../types';
 import { getDaysBetween, getTodayString } from '../utils/date';
 import { calculateNewDifficulty } from '../engine/adaptive-difficulty';
 import { checkAchievements } from '../engine/achievement-engine';
 import { v4Id } from './persistence';
+import { SAVE_VERSION, defaultDailyState, defaultProfile, defaultSettings, initialState } from './defaults';
 
 const STORAGE_KEY = 'memory-master-state';
-
-const defaultProfile: PlayerProfile = {
-  createdAt: Date.now(),
-  currentStreak: 0,
-  longestStreak: 0,
-  lastActiveDate: '',
-  totalSessions: 0,
-  categoryDifficulties: {},
-  categoryHistory: {},
-};
-
-const defaultDailyState: DailyState = {
-  date: '',
-  challenges: [],
-  completed: [false, false, false],
-};
-
-const defaultSettings: UserSettings = {
-  soundEnabled: true,
-  soundVolume: 0.5,
-};
-
-const initialState: GameState = {
-  version: 1,
-  profile: defaultProfile,
-  history: [],
-  achievements: [],
-  dailyState: defaultDailyState,
-  settings: defaultSettings,
-};
 
 interface RecordOutcome extends LevelUpdate {
   previousLevel: number;
@@ -216,7 +187,7 @@ export const useGameStore = create<GameStore>()(
     {
       name: STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
-      version: 1,
+      version: SAVE_VERSION,
       migrate: (persisted: unknown, version: number) => {
         const state = persisted as GameState & GameActions;
         if (version === 0 || !version) {

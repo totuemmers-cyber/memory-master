@@ -21,7 +21,8 @@ export function PixelToast() {
 
   useEffect(() => {
     if (achievements.length > lastCount) {
-      const newOnes = achievements.slice(lastCount);
+      // Achievements from an imported save were unlocked long ago
+      const newOnes = achievements.slice(lastCount).filter(a => Date.now() - (a.unlockedAt ?? 0) < 10_000);
       const toastData = newOnes
         .map(a => {
           const def = ALL_ACHIEVEMENTS.find(d => d.id === a.achievementId);
