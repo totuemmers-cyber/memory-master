@@ -10,17 +10,17 @@ export function FloorPlan({ rooms, showItems }: FloorPlanProps) {
 
   return (
     <div
-      className="grid gap-3 max-w-[500px] mx-auto"
-      style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
+      className="grid gap-2 sm:gap-3 max-w-[500px] mx-auto"
+      style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
     >
       {rooms.map((room) => (
         <div
           key={room.id}
-          className="bg-pixel-surface border-2 border-pixel-surface-light p-3 min-h-[100px] flex flex-col"
+          className="bg-pixel-surface border-2 border-pixel-surface-light p-1.5 sm:p-3 min-h-[100px] flex flex-col"
         >
-          <div className="flex items-center gap-2 mb-2">
+          <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 mb-2">
             <span className="text-lg">{room.icon}</span>
-            <span className="text-pixel-xs font-pixel text-pixel-gold truncate">{room.name}</span>
+            <span className="text-pixel-xs font-pixel text-pixel-gold text-center sm:text-left">{room.name}</span>
           </div>
           {showItems ? (
             <div className="flex-1 flex flex-wrap gap-1 items-start">

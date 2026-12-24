@@ -28,7 +28,9 @@ export function FreeTrainingPicker() {
           <PixelCard
             key={ch.id}
             variant={!ch.available ? 'locked' : selectedChallenge === ch.id ? 'highlight' : 'default'}
-            onClick={() => ch.available && setSelectedChallenge(ch.id)}
+            onClick={ch.available ? () => setSelectedChallenge(ch.id) : undefined}
+            label={`Choose ${ch.name}`}
+            selected={selectedChallenge === ch.id}
           >
             <div className="flex items-center gap-3">
               <span className="text-xl">{ch.icon}</span>

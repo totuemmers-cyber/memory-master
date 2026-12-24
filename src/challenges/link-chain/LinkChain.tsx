@@ -7,6 +7,7 @@ import { TimerBar } from '../../challenges/observation-chamber/TimerBar';
 import { LevelChangeBanner } from '../../components/challenge/LevelChangeBanner';
 import { PixelButton } from '../../components/ui/PixelButton';
 import { PixelProgress } from '../../components/ui/PixelProgress';
+import { useCountdown } from '../../hooks/useCountdown';
 import { useTimer } from '../../hooks/useTimer';
 import { useSound } from '../../hooks/useSound';
 import { calculateScore, getScoreLabel } from '../../engine/scoring';
@@ -19,7 +20,7 @@ export function LinkChain({ difficulty, onComplete, onPlayAgain, onQuit }: Chall
   const [chain, setChain] = useState<string[]>([]);
   const [pool, setPool] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
-  const [countdownValue, setCountdownValue] = useState(3);
+  const countdown = useCountdown();
   const [score, setScore] = useState(0);
   const [resultDetails, setResultDetails] = useState<boolean[]>([]);
   const [levelUpdate, setLevelUpdate] = useState<LevelUpdate | null>(null);
@@ -47,23 +48,11 @@ export function LinkChain({ difficulty, onComplete, onPlayAgain, onQuit }: Chall
     setLevelUpdate(null);
 
     setPhase('countdown');
-    setCountdownValue(3);
-    sound.playCountdown();
-
-    let count = 3;
-    const interval = setInterval(() => {
-      count--;
-      if (count > 0) {
-        setCountdownValue(count);
-        sound.playCountdown();
-      } else {
-        clearInterval(interval);
-        setPhase('memorize');
-        viewTimer.start();
-        sound.playStart();
-      }
-    }, 1000);
-  }, [config, sound, viewTimer]);
+    countdown.start(() => {
+      setPhase('memorize');
+      viewTimer.start();
+    });
+  }, [config, countdown, viewTimer]);
 
   const handleSubmit = useCallback(() => {
     const { correct, total, perPosition } = scoreChain(selected, chain);
@@ -110,7 +99,7 @@ export function LinkChain({ difficulty, onComplete, onPlayAgain, onQuit }: Chall
 
   // COUNTDOWN
   if (phase === 'countdown') {
-    return <CountdownOverlay value={countdownValue} />;
+    return <CountdownOverlay value={countdown.value} />;
   }
 
   // MEMORIZE

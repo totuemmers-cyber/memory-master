@@ -58,6 +58,9 @@ export function SettingsPage() {
             </div>
             <button
               onClick={() => setSoundEnabled(!soundEnabled)}
+              role="switch"
+              aria-checked={soundEnabled}
+              aria-label="Sound"
               className={`w-14 h-8 rounded-full transition-colors flex items-center px-1 ${
                 soundEnabled ? 'bg-pixel-emerald' : 'bg-pixel-surface-light'
               }`}
@@ -72,6 +75,7 @@ export function SettingsPage() {
               <span className="text-pixel-muted text-pixel-xs">Vol</span>
               <input
                 type="range"
+                aria-label="Volume"
                 min={0}
                 max={1}
                 step={0.05}

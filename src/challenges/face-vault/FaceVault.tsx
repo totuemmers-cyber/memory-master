@@ -5,6 +5,7 @@ import { getDifficultyConfig } from './difficulty-config';
 import { generateRound } from './question-generator';
 import { calculateScore } from '../../engine/scoring';
 import { getScoreLabel } from '../../engine/scoring';
+import { useCountdown } from '../../hooks/useCountdown';
 import { useTimer } from '../../hooks/useTimer';
 import { useSound } from '../../hooks/useSound';
 import { CountdownOverlay } from '../observation-chamber/CountdownOverlay';
@@ -22,10 +23,10 @@ export function FaceVault({ difficulty, onComplete, onPlayAgain, onQuit }: Chall
   const [currentQIndex, setCurrentQIndex] = useState(0);
   const [answered, setAnswered] = useState<AnsweredFaceQuestion[]>([]);
   const [feedback, setFeedback] = useState<{ isCorrect: boolean; correctAnswer: string } | null>(null);
-  const [countdownValue, setCountdownValue] = useState(3);
+  const countdown = useCountdown();
   const [score, setScore] = useState(0);
   const [levelUpdate, setLevelUpdate] = useState<LevelUpdate | null>(null);
-  const questionStartRef = useRef(performance.now());
+  const questionStartRef = useRef(0);
   const sound = useSound();
 
   const config = getDifficultyConfig(difficulty);
@@ -63,25 +64,12 @@ export function FaceVault({ difficulty, onComplete, onPlayAgain, onQuit }: Chall
     setScore(0);
     setLevelUpdate(null);
 
-    // Start countdown
     setPhase('countdown');
-    setCountdownValue(3);
-    sound.playCountdown();
-
-    let count = 3;
-    const interval = setInterval(() => {
-      count--;
-      if (count > 0) {
-        setCountdownValue(count);
-        sound.playCountdown();
-      } else {
-        clearInterval(interval);
-        setPhase('memorize');
-        viewTimer.start();
-        sound.playStart();
-      }
-    }, 1000);
-  }, [config, sound, viewTimer]);
+    countdown.start(() => {
+      setPhase('memorize');
+      viewTimer.start();
+    });
+  }, [config, countdown, viewTimer]);
 
   const handleAnswer = useCallback((answer: string) => {
     const q = questions[currentQIndex];
@@ -161,7 +149,7 @@ export function FaceVault({ difficulty, onComplete, onPlayAgain, onQuit }: Chall
 
   // --- COUNTDOWN PHASE ---
   if (phase === 'countdown') {
-    return <CountdownOverlay value={countdownValue} />;
+    return <CountdownOverlay value={countdown.value} />;
   }
 
   // --- MEMORIZE PHASE ---

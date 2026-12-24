@@ -3,6 +3,7 @@ import { challengeRegistry } from '../../engine/challenge-registry';
 import { useGameStore } from '../../state/game-store';
 import { useSound } from '../../hooks/useSound';
 import type { ChallengeResult, LevelUpdate } from '../../types';
+import { PixelButton } from '../ui/PixelButton';
 import { useCallback, useRef } from 'react';
 
 export function ChallengeRunner() {
@@ -53,6 +54,10 @@ export function ChallengeRunner() {
 
   return (
     <div className="min-h-screen bg-pixel-dark">
+      {/* Above the countdown overlay, so there is always a way out */}
+      <div className="relative z-[60] max-w-2xl mx-auto flex justify-end px-3 pt-3">
+        <PixelButton variant="ghost" size="sm" onClick={handleQuit}>✕ Quit</PixelButton>
+      </div>
       <ChallengeComponent
         key={`${module.id}-${difficulty}`}
         difficulty={difficulty}

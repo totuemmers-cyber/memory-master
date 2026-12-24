@@ -9,6 +9,7 @@ import { TimerBar } from '../../challenges/observation-chamber/TimerBar';
 import { LevelChangeBanner } from '../../components/challenge/LevelChangeBanner';
 import { PixelButton } from '../../components/ui/PixelButton';
 import { PixelProgress } from '../../components/ui/PixelProgress';
+import { useCountdown } from '../../hooks/useCountdown';
 import { useTimer } from '../../hooks/useTimer';
 import { useSound } from '../../hooks/useSound';
 import { calculateScore, getScoreLabel } from '../../engine/scoring';
@@ -21,7 +22,7 @@ export function CardRecall({ difficulty, onComplete, onPlayAgain, onQuit }: Chal
   const [sequence, setSequence] = useState<Card[]>([]);
   const [pool, setPool] = useState<Card[]>([]);
   const [selected, setSelected] = useState<Card[]>([]);
-  const [countdownValue, setCountdownValue] = useState(3);
+  const countdown = useCountdown();
   const [score, setScore] = useState(0);
   const [resultDetails, setResultDetails] = useState<boolean[]>([]);
   const [levelUpdate, setLevelUpdate] = useState<LevelUpdate | null>(null);
@@ -52,23 +53,11 @@ export function CardRecall({ difficulty, onComplete, onPlayAgain, onQuit }: Chal
     setLevelUpdate(null);
 
     setPhase('countdown');
-    setCountdownValue(3);
-    sound.playCountdown();
-
-    let count = 3;
-    const interval = setInterval(() => {
-      count--;
-      if (count > 0) {
-        setCountdownValue(count);
-        sound.playCountdown();
-      } else {
-        clearInterval(interval);
-        setPhase('memorize');
-        viewTimer.start();
-        sound.playStart();
-      }
-    }, 1000);
-  }, [config, sound, viewTimer]);
+    countdown.start(() => {
+      setPhase('memorize');
+      viewTimer.start();
+    });
+  }, [config, countdown, viewTimer]);
 
   const handleSubmit = useCallback(() => {
     const { correct, total, perPosition } = scoreCardSequence(selected, sequence);
@@ -118,7 +107,7 @@ export function CardRecall({ difficulty, onComplete, onPlayAgain, onQuit }: Chal
 
   // COUNTDOWN
   if (phase === 'countdown') {
-    return <CountdownOverlay value={countdownValue} />;
+    return <CountdownOverlay value={countdown.value} />;
   }
 
   // MEMORIZE
@@ -129,17 +118,15 @@ export function CardRecall({ difficulty, onComplete, onPlayAgain, onQuit }: Chal
         <div className="text-pixel-muted font-pixel text-pixel-xs mb-6 text-center">
           Memorize the sequence
         </div>
-        <div className="overflow-x-auto pb-2">
-          <div className="flex items-center justify-center gap-2 min-w-min px-2">
-            {sequence.map((card, i) => (
-              <div key={i} className="flex items-center gap-2 flex-shrink-0">
-                <PlayingCard card={card} size="md" />
-                {i < sequence.length - 1 && (
-                  <span className="text-pixel-muted text-xs font-pixel">{'>'}</span>
-                )}
-              </div>
-            ))}
-          </div>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {sequence.map((card, i) => (
+            <div key={i} className="flex items-center gap-2 flex-shrink-0">
+              <PlayingCard card={card} size="md" />
+              {i < sequence.length - 1 && (
+                <span className="text-pixel-muted text-xs font-pixel">{'>'}</span>
+              )}
+            </div>
+          ))}
         </div>
       </div>
     );

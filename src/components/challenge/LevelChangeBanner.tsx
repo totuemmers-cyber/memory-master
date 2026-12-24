@@ -10,7 +10,7 @@ export function LevelChangeBanner({ update }: { update: LevelUpdate | null }) {
       'text-center font-pixel text-pixel-sm mb-6 py-2 px-4 rounded-lg',
       isUp ? 'bg-pixel-emerald/20 text-pixel-emerald' : 'bg-pixel-red/20 text-pixel-red'
     )}>
-      {isUp ? '⬆ Level Up!' : '⬇ Level adjusted'} Now level {update.level}
+      {isUp ? '⬆ Level Up! Now level' : '⬇ Level adjusted: now level'} {update.level}
     </div>
   );
 }

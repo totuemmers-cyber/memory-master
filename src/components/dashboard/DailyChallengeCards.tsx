@@ -45,11 +45,8 @@ export function DailyChallengeCards() {
             <PixelCard
               key={i}
               variant={isCompleted ? 'default' : 'highlight'}
-              onClick={() => {
-                if (!isCompleted) {
-                  navigate(`/challenge/${dc.challengeId}?mode=daily&slot=${dc.slot}&difficulty=${dc.difficulty}`);
-                }
-              }}
+              onClick={isCompleted ? undefined : () => navigate(`/challenge/${dc.challengeId}?mode=daily&slot=${dc.slot}&difficulty=${dc.difficulty}`)}
+              label={`Start ${module?.name || dc.challengeId}, level ${dc.difficulty}`}
               className={isCompleted ? 'opacity-60' : ''}
             >
               <div className="flex items-center justify-between">

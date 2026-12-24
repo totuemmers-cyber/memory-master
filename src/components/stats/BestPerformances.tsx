@@ -33,7 +33,7 @@ export function BestPerformances() {
                 </div>
                 <div className="text-right">
                   <div className={cn(
-                    'text-pixel-sm font-pixel',
+                    'text-pixel-lg font-pixel',
                     stats.bestScore >= 85 ? 'text-pixel-emerald' : stats.bestScore >= 50 ? 'text-pixel-gold' : 'text-pixel-red'
                   )}>
                     {stats.bestScore}%

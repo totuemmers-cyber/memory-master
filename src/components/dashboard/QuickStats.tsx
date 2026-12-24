@@ -30,7 +30,7 @@ export function QuickStats() {
   return (
     <div className="mb-6">
       <h2 className="text-pixel-sm text-white mb-3">Statistics</h2>
-      <PixelCard onClick={() => navigate('/stats')}>
+      <PixelCard onClick={() => navigate('/stats')} label="Open statistics">
         <div className="grid grid-cols-3 gap-4 text-center">
           <div>
             <div className="text-pixel-gold text-pixel-lg">{avgScore}%</div>

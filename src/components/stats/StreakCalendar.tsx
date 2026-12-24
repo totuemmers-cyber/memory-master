@@ -39,11 +39,11 @@ export function StreakCalendar() {
             </div>
           ))}
         </div>
-        <div className="flex items-center justify-center gap-2 mt-3 text-pixel-xs text-pixel-muted">
-          <div className="w-3 h-3 bg-pixel-surface-light rounded-sm" /> None
-          <div className="w-3 h-3 bg-pixel-gold/40 rounded-sm" /> Played
-          <div className="w-3 h-3 bg-pixel-gold rounded-sm" /> Good
-          <div className="w-3 h-3 bg-pixel-emerald rounded-sm" /> Daily
+        <div className="flex flex-wrap items-center justify-center gap-2 mt-3 text-pixel-xs text-pixel-muted">
+          <div className="w-3 h-3 shrink-0 bg-pixel-surface-light rounded-sm" /> None
+          <div className="w-3 h-3 shrink-0 bg-pixel-gold/40 rounded-sm" /> Played
+          <div className="w-3 h-3 shrink-0 bg-pixel-gold rounded-sm" /> Good
+          <div className="w-3 h-3 shrink-0 bg-pixel-emerald rounded-sm" /> Daily
         </div>
       </div>
     </div>

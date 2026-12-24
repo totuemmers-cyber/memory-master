@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ChallengeCategory } from '../../types';
 
@@ -87,12 +87,10 @@ export function ChallengeInfoButton({ challengeId }: { challengeId: string }) {
   return (
     <>
       <button
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen(true);
-        }}
-        className="w-6 h-6 flex items-center justify-center text-pixel-muted hover:text-pixel-gold text-pixel-xs transition-colors"
+        onClick={() => setOpen(true)}
+        className="relative z-10 w-8 h-8 flex items-center justify-center text-pixel-muted hover:text-pixel-gold text-pixel-xs transition-colors"
         title="Info"
+        aria-label={`About ${info.nameDE}`}
       >
         ?
       </button>
@@ -105,16 +103,23 @@ export function ChallengeInfoButton({ challengeId }: { challengeId: string }) {
 }
 
 function ChallengeInfoModal({ info, onClose }: { info: ChallengeInfo; onClose: () => void }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const close = () => dialogRef.current?.close();
+
+  // A modal <dialog> handles Escape, keeps the focus inside and gives it back afterwards
+  useEffect(() => {
+    dialogRef.current?.showModal();
+  }, []);
+
   return (
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center p-4"
-      onClick={onClose}
+    <dialog
+      ref={dialogRef}
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && close()}
+      aria-label={info.nameDE}
+      className="m-auto w-[calc(100%-2rem)] max-w-sm bg-pixel-dark text-white pixel-border backdrop:bg-black/70"
     >
-      <div className="absolute inset-0 bg-black/70" />
-      <div
-        className="relative bg-pixel-dark pixel-border max-w-sm w-full p-6 overflow-y-auto max-h-[80vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="p-6 overflow-y-auto max-h-[80vh]">
         <div className="text-center mb-4">
           <span className="text-3xl">{info.icon}</span>
           <h2 className="text-pixel-gold text-pixel-lg mt-2">{info.nameDE}</h2>
@@ -137,13 +142,13 @@ function ChallengeInfoModal({ info, onClose }: { info: ChallengeInfo; onClose: (
 
         <div className="text-center mt-5">
           <button
-            onClick={onClose}
+            onClick={close}
             className="px-6 py-2 bg-pixel-surface text-white font-pixel text-pixel-xs pixel-border-muted hover:brightness-110"
           >
             Got it
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

@@ -5,6 +5,7 @@ import { getDifficultyConfig } from './difficulty-config';
 import { generateScene } from './scene-generator';
 import { generateQuestions } from './question-generator';
 import { calculateScore } from '../../engine/scoring';
+import { useCountdown } from '../../hooks/useCountdown';
 import { useTimer } from '../../hooks/useTimer';
 import { useSound } from '../../hooks/useSound';
 import { SceneCanvas } from './SceneCanvas';
@@ -21,10 +22,10 @@ export function ObservationChamber({ difficulty, onComplete, onPlayAgain, onQuit
   const [currentQIndex, setCurrentQIndex] = useState(0);
   const [answered, setAnswered] = useState<AnsweredQuestion[]>([]);
   const [feedback, setFeedback] = useState<{ isCorrect: boolean; correctAnswer: string } | null>(null);
-  const [countdownValue, setCountdownValue] = useState(3);
+  const countdown = useCountdown();
   const [score, setScore] = useState(0);
   const [levelUpdate, setLevelUpdate] = useState<LevelUpdate | null>(null);
-  const questionStartRef = useRef(performance.now());
+  const questionStartRef = useRef(0);
   const sound = useSound();
 
   const config = getDifficultyConfig(difficulty);
@@ -62,25 +63,12 @@ export function ObservationChamber({ difficulty, onComplete, onPlayAgain, onQuit
     setScore(0);
     setLevelUpdate(null);
 
-    // Start countdown
     setPhase('countdown');
-    setCountdownValue(3);
-    sound.playCountdown();
-
-    let count = 3;
-    const interval = setInterval(() => {
-      count--;
-      if (count > 0) {
-        setCountdownValue(count);
-        sound.playCountdown();
-      } else {
-        clearInterval(interval);
-        setPhase('viewing');
-        viewTimer.start();
-        sound.playStart();
-      }
-    }, 1000);
-  }, [config, sound, viewTimer]);
+    countdown.start(() => {
+      setPhase('viewing');
+      viewTimer.start();
+    });
+  }, [config, countdown, viewTimer]);
 
   const handleAnswer = useCallback((answer: string) => {
     const q = questions[currentQIndex];
@@ -155,7 +143,7 @@ export function ObservationChamber({ difficulty, onComplete, onPlayAgain, onQuit
 
   // COUNTDOWN phase
   if (phase === 'countdown') {
-    return <CountdownOverlay value={countdownValue} />;
+    return <CountdownOverlay value={countdown.value} />;
   }
 
   // VIEWING phase

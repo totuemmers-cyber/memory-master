@@ -19,6 +19,15 @@ const ACHIEVEMENT_ICONS: Record<string, string> = {
   calendar: '📅',
   'arrow-up': '⬆',
   crown: '👑',
+  shield: '🛡',
+  gem: '💎',
+  trophy: '🏆',
+  flame: '🔥',
+  infinity: '♾',
+  lightning: '⚡',
+  diamond: '💠',
+  bullseye: '🎯',
+  compass: '🧭',
 };
 
 export function PixelBadge({ icon, tier, unlocked, size = 'md' }: { icon: string; tier: AchievementTier; unlocked: boolean; size?: 'sm' | 'md' | 'lg' }) {

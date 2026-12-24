@@ -12,7 +12,7 @@ export function AchievementCard({ achievement, unlocked, unlockedAt }: Achieveme
   return (
     <div className={cn(
       'bg-pixel-surface p-4 pixel-border-muted flex items-center gap-3 transition-all',
-      unlocked ? 'opacity-100' : 'opacity-50'
+      unlocked ? 'opacity-100' : 'opacity-80'
     )}>
       <PixelBadge icon={achievement.icon} tier={achievement.tier} unlocked={unlocked} />
       <div className="flex-1 min-w-0">
